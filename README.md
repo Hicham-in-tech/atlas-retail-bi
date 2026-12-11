@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/logo.png" alt="Atlas Retail BI" width="220"></p>
+
 # Atlas Retail BI
 
 **End-to-end business intelligence in pure Python** for *Atlas Retail*, a fictional Moroccan retailer
@@ -11,7 +13,7 @@ and verified by **pytest**.
 > Team of 5 · 15 days · assessed on code, report and live demo.
 
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
-![tests](https://img.shields.io/badge/tests-73%20passing-0aac23)
+![tests](https://img.shields.io/badge/tests-109%20passing-0aac23)
 ![typing](https://img.shields.io/badge/mypy-strict-257de0)
 ![lint](https://img.shields.io/badge/ruff-clean-f47230)
 ![status](https://img.shields.io/badge/progress-day%203--8%20core%20done-f2a600)

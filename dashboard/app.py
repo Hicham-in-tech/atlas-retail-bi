@@ -23,7 +23,9 @@ from retail_bi.config import load_config
 from retail_bi.demo import build_mini_sales_view
 from retail_bi.warehouse.reader import WarehouseReader, read_manifest
 
-st.set_page_config(page_title="Atlas Retail BI", layout="wide")
+BRAND = Path(__file__).resolve().parents[1] / "assets" / "brand"
+st.set_page_config(page_title="Atlas Retail BI", page_icon=str(BRAND / "favicon.png"), layout="wide")
+st.logo(str(BRAND / "logo.png"), icon_image=str(BRAND / "favicon.png"), size="large")
 ui.inject_css()
 
 FILTER_KEYS = ("f_dates", "f_cities", "f_categories", "f_segments")
