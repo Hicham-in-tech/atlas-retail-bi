@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"store_id": "S01", "store_name": "Atlas Agadir Talborjt", "city": "Agadir", "region": "Souss-Massa"},
+    {"store_id": "S03", "store_name": "Atlas Casablanca Maarif", "city": "Casablanca", "region": "Casablanca-Settat"},
+    {"store_id": "S07", "store_name": "Atlas Rabat Agdal", "city": "Rabat", "region": "Rabat-Salé-Kénitra"}
+  ],
+  "meta": {"dataset": "mini", "count": 3}
+}

@@ -1,0 +1,50 @@
+{
+  "_doc": "Hand-computed expectations for tests/fixtures/mini/sales.csv. Keys of 'rows' are source_row_number (1-based data row). Money in centimes; net = half-up of q*price*(1-discount).",
+  "rows": {
+    "1":  {"line_id": "L00000001", "outcome": "accepted", "reason": null, "net": 233998, "cost": 160000, "profit": 73998, "_calc": "2*129999=259998; *0.90=233998.2 -> 233998"},
+    "2":  {"line_id": "L00000002", "outcome": "accepted", "reason": null, "net": 53973, "cost": 36150, "profit": 17823, "_calc": "3*19990=59970; *0.90=53973.0"},
+    "3":  {"line_id": "L00000003", "outcome": "accepted", "reason": null, "net": 212496, "cost": 150000, "profit": 62496, "_calc": "249995*0.85=212495.75 -> 212496"},
+    "4":  {"line_id": "L00000004", "outcome": "accepted", "reason": null, "net": 47495, "cost": 47500, "profit": -5, "_calc": "5*9999=49995; *0.95=47495.25 -> 47495; loss-making line"},
+    "5":  {"line_id": "L00000005", "outcome": "accepted", "reason": null, "net": 129999, "cost": 80000, "profit": 49999},
+    "6":  {"line_id": "L00000006", "outcome": "cancelled", "reason": null},
+    "7":  {"line_id": "L00000007", "outcome": "cancelled", "reason": null},
+    "8":  {"line_id": "L00000008", "outcome": "accepted", "reason": null, "net": 503, "cost": 12050, "profit": -11547, "_calc": "1005*0.50=502.5 -> 503 (exact half rounds up)"},
+    "9":  {"line_id": "L00000001", "outcome": "duplicate_removed", "reason": "EXACT_DUPLICATE"},
+    "10": {"line_id": "L00000009", "outcome": "rejected", "reason": "KEY_CONFLICT"},
+    "11": {"line_id": "L00000009", "outcome": "rejected", "reason": "KEY_CONFLICT"},
+    "12": {"line_id": "L00000010", "outcome": "rejected", "reason": "MISSING_REQUIRED"},
+    "13": {"line_id": "L00000011", "outcome": "rejected", "reason": "INVALID_ID_FORMAT"},
+    "14": {"line_id": "L00000012", "outcome": "rejected", "reason": "MISSING_DATE"},
+    "15": {"line_id": "L00000013", "outcome": "rejected", "reason": "INVALID_DATE"},
+    "16": {"line_id": "L00000014", "outcome": "rejected", "reason": "DATE_OUT_OF_RANGE"},
+    "17": {"line_id": "L00000015", "outcome": "rejected", "reason": "INVALID_QUANTITY"},
+    "18": {"line_id": "L00000016", "outcome": "rejected", "reason": "INVALID_QUANTITY"},
+    "19": {"line_id": "L00000017", "outcome": "rejected", "reason": "INVALID_PRICE"},
+    "20": {"line_id": "L00000018", "outcome": "rejected", "reason": "INVALID_DISCOUNT"},
+    "21": {"line_id": "L00000019", "outcome": "rejected", "reason": "INVALID_DISCOUNT"},
+    "22": {"line_id": "L00000020", "outcome": "rejected", "reason": "INVALID_STATUS"},
+    "23": {"line_id": "L00000021", "outcome": "rejected", "reason": "UNKNOWN_PRODUCT"},
+    "24": {"line_id": "L00000022", "outcome": "rejected", "reason": "UNKNOWN_CUSTOMER"},
+    "25": {"line_id": "L00000023", "outcome": "rejected", "reason": "UNKNOWN_STORE"},
+    "26": {"line_id": "L00000024", "outcome": "rejected", "reason": "ORDER_INCOHERENT"},
+    "27": {"line_id": "L00000025", "outcome": "rejected", "reason": "ORDER_INCOHERENT"},
+    "28": {"line_id": "L00000026", "outcome": "accepted", "reason": null, "net": 199996, "cost": 150000, "profit": 49996, "_calc": "format noise normalized; 249995*0.80=199996"}
+  },
+  "reconciliation": {"raw_lines": 28, "accepted": 7, "cancelled": 2, "duplicate_removed": 1, "rejected": 18},
+  "totals_cents": {"net_revenue": 878460, "cost": 635700, "gross_profit": 242760},
+  "kpis_all": {
+    "orders": 6,
+    "units": 14,
+    "active_customers": 3,
+    "repeat_customers": 2,
+    "repeat_rate_pct": 66.67,
+    "gross_margin_pct": 27.63,
+    "aov_cents": 146410,
+    "_calc": "orders O1,O2,O3,O4,O6,O22; C0001 has O1,O4; C0002 has O2,O3,O22; margin 242760/878460; AOV 878460/6=146410"
+  },
+  "kpis_agadir": {
+    "_filter": "store_city = Agadir",
+    "net_revenue": 417970, "orders": 2, "active_customers": 1, "repeat_rate_pct": 100.0,
+    "_calc": "rows 1,2,5: 233998+53973+129999"
+  }
+}

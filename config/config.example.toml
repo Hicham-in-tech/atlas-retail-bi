@@ -1,0 +1,47 @@
+# Atlas Retail BI configuration. Copy it to config/config.toml (gitignored) to customise it.
+# Relative paths resolve against `root`, and `root` itself resolves against THIS file's folder.
+
+[project]
+root = ".."                      # the repository root (parent of config/)
+dataset = "dirty"                # clean | dirty | corrupt
+seed = 2026
+period_start = "2025-01-01"
+period_end = "2026-11-30"
+
+[paths]
+source = "data/source"
+raw = "data/raw"
+processed = "data/processed"
+rejected = "data/rejected"
+warehouse = "warehouse"
+logs = "logs"
+
+[api]
+base_url = "http://127.0.0.1:8000"
+connect_timeout_s = 3.05
+read_timeout_s = 10.0
+retries = 3
+backoff_factor = 0.5
+
+[quality]
+warn_reject_rate = 0.02
+max_reject_rate = 0.10
+cancel_rate_min = 0.01
+cancel_rate_max = 0.10
+
+[extract]
+csv_chunksize = 20000
+
+[warehouse]
+keep_snapshots = 3
+stale_lock_hours = 2.0
+
+[dashboard]
+public_mode = false
+
+[schedule]
+cron = "0 6 * * *"
+timezone = "Africa/Casablanca"
+
+[logging]
+level = "INFO"
