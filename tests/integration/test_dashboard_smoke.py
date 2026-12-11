@@ -1,0 +1,46 @@
+"""The dashboard shell and every page render without an exception (demo data until Day 9)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+pytestmark = pytest.mark.integration
+DASHBOARD = Path(__file__).resolve().parents[2] / "dashboard"
+
+
+def test_default_page_renders_kpis() -> None:
+    at = AppTest.from_file(str(DASHBOARD / "app.py"), default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [m.label for m in at.metric]
+    assert "Net revenue" in labels and len(labels) == 8
+    assert next(m.value for m in at.metric if m.label == "Net revenue").startswith("8784.60")
+
+
+def _render_page(dashboard: str, module: str, empty: bool) -> None:
+    import importlib
+    import sys
+    from datetime import date
+
+    sys.path.insert(0, dashboard)
+    from components.context import PageContext
+
+    from retail_bi.analytics.filters import FilterSpec, apply_filters
+    from retail_bi.demo import build_mini_sales_view
+
+    view = build_mini_sales_view()
+    spec = FilterSpec(date(2026, 1, 1), date(2026, 1, 31)) if empty else FilterSpec(
+        date(2025, 1, 1), date(2026, 11, 30))
+    page = importlib.import_module(f"views.{module}")
+    page.render(PageContext(apply_filters(view, spec), view, spec, "demo"))
+
+
+@pytest.mark.parametrize("module", ["overview", "products", "stores", "customers", "quality"])
+@pytest.mark.parametrize("empty", [False, True])
+def test_every_page_renders(module: str, empty: bool) -> None:
+    at = AppTest.from_function(_render_page, args=(str(DASHBOARD), module, empty), default_timeout=60).run()
+    assert not at.exception, [e.value for e in at.exception]
+    if empty:
+        assert any("Aucune vente" in i.value for i in at.info)

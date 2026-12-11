@@ -61,7 +61,7 @@ def test_vectorized_equals_decimal_reference() -> None:
     p = rng.integers(0, 2_000_000, 5000)
     bp = rng.integers(0, 100, 5000) * 100
     fast = money.net_revenue_cents(q, p, bp)
-    slow = [money.line_net_cents_reference(int(a), int(b), int(c)) for a, b, c in zip(q, p, bp)]
+    slow = [money.line_net_cents_reference(int(a), int(b), int(c)) for a, b, c in zip(q, p, bp, strict=True)]
     assert fast.tolist() == slow
 
 

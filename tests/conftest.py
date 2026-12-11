@@ -11,6 +11,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from retail_bi.demo import build_mini_sales_view
+
 MINI = Path(__file__).parent / "fixtures" / "mini"
 
 
@@ -41,36 +43,10 @@ def mini_sources(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def mini_sales_view(mini_expected: dict[str, Any]) -> pd.DataFrame:
+def mini_sales_view() -> pd.DataFrame:
     """Denormalized accepted fact rows of the mini fixture, using the hand-computed money.
 
-    This mirrors what ``WarehouseReader.sales_view()`` will return, so KPI tests can run
+    Same shape as the future ``WarehouseReader.sales_view()``, so KPI/OLAP/page tests can run
     before the warehouse exists.
     """
-    sales = pd.read_csv(MINI / "sales.csv", dtype=str, keep_default_na=False)
-    sales = sales.apply(lambda col: col.str.strip())
-    for col in ("line_id", "order_id", "product_id", "customer_id", "store_id"):
-        sales[col] = sales[col].str.upper()
-    sales["source_row_number"] = range(1, len(sales) + 1)
-
-    rows = mini_expected["rows"]
-    accepted = [int(k) for k, v in rows.items() if v["outcome"] == "accepted"]
-    fact = sales[sales["source_row_number"].isin(accepted)].copy()
-    fact["net_revenue_cents"] = [rows[str(n)]["net"] for n in fact["source_row_number"]]
-    fact["cost_cents"] = [rows[str(n)]["cost"] for n in fact["source_row_number"]]
-    fact["gross_profit_cents"] = [rows[str(n)]["profit"] for n in fact["source_row_number"]]
-    fact["quantity"] = fact["quantity"].astype("int64")
-    fact["date"] = pd.to_datetime(fact["order_date"]).dt.date
-
-    products = pd.read_csv(MINI / "products.csv", dtype=str)
-    customers = pd.read_csv(MINI / "customers.csv", dtype=str).rename(
-        columns={"city": "customer_city"}
-    )
-    stores = pd.DataFrame(json.loads((MINI / "stores.json").read_text(encoding="utf-8"))["data"])
-    stores = stores.rename(columns={"city": "store_city", "region": "store_region"})
-    view = (
-        fact.merge(products, on="product_id", how="left", validate="many_to_one")
-        .merge(customers, on="customer_id", how="left", validate="many_to_one")
-        .merge(stores, on="store_id", how="left", validate="many_to_one")
-    )
-    return view.reset_index(drop=True)
+    return build_mini_sales_view(MINI)

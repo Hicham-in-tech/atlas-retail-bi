@@ -1,0 +1,87 @@
+"""Shared visual tokens and the Plotly template (docs/08). Owner: Hicham.
+
+Every page imports colours from here: never type a hex code in a page file.
+Categorical colours follow the ENTITY (a category keeps its colour on every page and under
+every filter), never its rank. The palette was validated (CVD + normal-vision separation).
+"""
+
+from __future__ import annotations
+
+import plotly.graph_objects as go
+import plotly.io as pio
+
+# --- surfaces and inks ---------------------------------------------------------------------------
+PAGE = "#f9f9f9"
+SURFACE = "#ffffff"
+INK = "#191919"
+INK_2 = "#666666"  # axis ticks/titles, legends, captions
+GRID = "#e7e7e7"
+AXIS = "#c2c2c2"
+BORDER = "rgba(11,11,11,0.10)"
+FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+
+# --- categorical: product categories (fixed order, validated) ------------------------------------
+CATEGORY_COLORS: dict[str, str] = {
+    "Electronics": "#257de0",  # blue
+    "Furniture": "#f47230",  # orange
+    "Clothing": "#00b894",  # aqua
+    "Accessories": "#f2a600",  # yellow
+}
+CATEGORY_ORDER = list(CATEGORY_COLORS)
+#: Secondary encoding for scatter plots (4 hues cannot pass all-pairs CVD checks alone).
+CATEGORY_SYMBOLS: dict[str, str] = {
+    "Electronics": "circle", "Furniture": "square", "Clothing": "diamond", "Accessories": "triangle-up",
+}
+
+# Cities and segments are NOT colour-encoded (bars in one neutral hue + direct labels), so the
+# four category hues keep one meaning across the whole app.
+SINGLE = "#257de0"  # one-series charts (revenue trend, city bars)
+SECOND = "#1757ac"  # second measure in a paired chart (e.g. gross profit next to revenue)
+
+# --- sequential (heatmap, magnitude): one hue, light -> dark -------------------------------------
+SEQUENTIAL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+
+# --- diverging (MoM growth, deltas): blue <-> red around a grey midpoint ------------------------
+DIVERGING = ["#dc3c3d", "#f0a3a3", "#efefef", "#9dc8f7", "#1757ac"]
+POSITIVE = "#1757ac"
+NEGATIVE = "#dc3c3d"
+
+# --- status (quality gate only; always with an icon + label) -------------------------------------
+STATUS = {"good": "#0aac23", "warning": "#fbb315", "serious": "#f18a59", "critical": "#dc3c3d"}
+DELTA_UP_TEXT = "#006c10"
+
+# --- waterfall (reconciliation) ------------------------------------------------------------------
+WATERFALL = {"total": "#257de0", "decrease": "#9c9c9c", "result": "#1757ac"}
+
+
+def _template() -> go.layout.Template:
+    axis = dict(gridcolor=GRID, linecolor=AXIS, zerolinecolor=AXIS, tickfont=dict(color=INK_2, size=12),
+                title=dict(font=dict(color=INK_2, size=12)), showline=True, ticks="")
+    return go.layout.Template(
+        layout=dict(
+            font=dict(family=FONT, color=INK, size=13),
+            paper_bgcolor=SURFACE,
+            plot_bgcolor=SURFACE,
+            colorway=list(CATEGORY_COLORS.values()),
+            margin=dict(l=8, r=8, t=48, b=8),
+            title=dict(font=dict(size=16, color=INK), x=0, xanchor="left"),
+            legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(color=INK_2, size=12)),
+            hoverlabel=dict(bgcolor=SURFACE, bordercolor=AXIS, font=dict(family=FONT, color=INK)),
+            xaxis=dict(axis, showgrid=False),
+            yaxis=dict(axis, showgrid=True),
+            bargap=0.35,
+            separators=", ",  # French: decimal comma, thin-space thousands
+        ),
+        data=dict(
+            bar=[go.Bar(marker=dict(line=dict(color=SURFACE, width=2)))],
+            scatter=[go.Scatter(line=dict(width=2), marker=dict(size=9, line=dict(color=SURFACE, width=2)))],
+        ),
+    )
+
+
+TEMPLATE_NAME = "atlas"
+pio.templates[TEMPLATE_NAME] = _template()
+pio.templates.default = TEMPLATE_NAME
+
+#: Default kwargs for st.plotly_chart (no mode bar clutter, responsive width).
+PLOTLY_CONFIG = {"displayModeBar": False, "locale": "fr"}

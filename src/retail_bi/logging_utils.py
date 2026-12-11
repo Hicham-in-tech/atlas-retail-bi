@@ -10,7 +10,7 @@ import json
 import logging
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sized
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime
@@ -91,8 +91,8 @@ def _row_count(result: object) -> int | None:
     count = getattr(result, "row_count", None)
     if isinstance(count, int):
         return count
-    if hasattr(result, "__len__") and hasattr(result, "columns"):  # DataFrame-like
-        return len(result)  # type: ignore[arg-type]
+    if isinstance(result, Sized) and hasattr(result, "columns"):  # DataFrame-like
+        return len(result)
     return None
 
 

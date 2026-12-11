@@ -24,7 +24,7 @@ else API transient error
   Ex -> Ex : urllib3 Retry (3x, backoff)
   Ex --> Flow : TransientSourceError -> Prefect retries task once
 end
-Ex -> Raw : Parquet + _metadata.json (exist_ok=False)
+Ex -> Raw : Parquet + <source>.meta.json (exclusive create)
 Flow -> Tr : classify every line (12-step precedence)
 Tr -> QG : outcomes + financials
 QG -> Proc : write report (always) + rejected rows

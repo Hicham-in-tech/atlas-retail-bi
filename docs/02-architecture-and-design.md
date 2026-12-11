@@ -57,7 +57,7 @@
 │   │   ├── base.py                # Extractor ABC (template method) + ExtractResult
 │   │   ├── csv_source.py          # chunked generator iter_chunks(chunksize)
 │   │   ├── excel_source.py  sqlite_source.py  http_source.py
-│   │   └── snapshot.py            # immutable raw Parquet + _metadata.json
+│   │   └── snapshot.py            # immutable raw Parquet + <source>.meta.json
 │   ├── transform/
 │   │   ├── normalize.py           # ids, labels, whitespace, case
 │   │   ├── rules.py               # @rule registry → boolean masks per ReasonCode
@@ -101,7 +101,7 @@
 ## 4. Run lifecycle
 
 1. `RunContext` is created (run_id, config, start time, logger).
-2. **Extract**: each extractor reads strings only and writes `data/raw/<run_id>/<source>.parquet` plus `_metadata.json` (source, path or URL, extracted_at, row_count, columns, sha256). The raw folder is created with `exist_ok=False`, so the immutability is mechanical, not a convention.
+2. **Extract**: each extractor reads strings only and writes `data/raw/<run_id>/<source>.parquet` plus `<source>.meta.json` (run_id, source, location, extracted_at, row_count, columns, sha256). Both files are opened in exclusive-create mode (`"xb"`), so a second write raises `SnapshotExistsError`: the immutability is mechanical, not a convention.
 3. **Transform**: normalize, then classify every line by the precedence in 06 §5, then compute finance for accepted rows. Dimensions are built and deduplicated, and `dim_date` is generated from config coverage.
 4. **Validate**: the gate evaluates findings. It always writes `quality_report.json`; on CRITICAL it raises `CriticalQualityError` after writing the report.
 5. **Load**: acquire the `WriterLock` (fail fast with `LockBusyError` if it is held). Build `atlas_<run_id>.duckdb` from processed Parquet. **Close** the connection, reopen it read-only, and run the staged checks. Atomically replace `current.json`, append to `publications.jsonl`, and release the lock. Retention keeps the last 3 snapshots; deleting a file a reader holds (Windows `PermissionError`) is logged and retried next run.

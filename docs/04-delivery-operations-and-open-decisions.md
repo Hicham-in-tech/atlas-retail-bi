@@ -10,7 +10,7 @@
 | ADR-04 | Unknown FK policy | Reject the line (`UNKNOWN_*`); CRITICAL only if total reject rate > 10 % | Fail the whole run on the first orphan | The brief allows either; per-line keeps a dirty run useful |
 | ADR-05 | Order coherence | Lines of an order disagreeing on date/customer/store/status → reject the whole order | Majority vote | Same reasoning as ADR-03 |
 | ADR-06 | Ingestion typing | Extract everything as **strings**; type in transform | Let pandas infer | Bad values must reach the rules, not crash the reader |
-| ADR-07 | Raw immutability | `data/raw/<run_id>/` created with `exist_ok=False` | Overwrite latest | Mechanically immutable |
+| ADR-07 | Raw immutability | `data/raw/<run_id>/<source>.parquet` + `.meta.json` opened in exclusive-create mode (`"xb"`) | Overwrite latest | Mechanically immutable |
 | ADR-08 | Publication | New DuckDB file per run + atomic `current.json` swap + keep 3 | In-place table replace | Readers never see partial state; failure is harmless; Windows-safe |
 | ADR-09 | Writer exclusion | Lock file (`O_EXCL`) + Prefect tag concurrency limit 1 | Only Prefect limit | The CLI path also needs protection |
 | ADR-10 | Validation tooling | Own rule registry (`@rule`) | Pandera | Per-row reason codes; shows decorators (rubric) |
@@ -88,7 +88,7 @@ Failure semantics:
 
 | Criterion (pts) | Evidence a grader can open in < 1 min |
 |---|---|
-| Sources & dataset (2) | `generate_data.py`, `_manifest.json`, the API at `/api/v1/stores`, `data/raw/<run>/_metadata.json` |
+| Sources & dataset (2) | `generate_data.py`, `_manifest.json`, the API at `/api/v1/stores`, `data/raw/<run>/<source>.meta.json` |
 | ETL & quality (4) | `quality_report.json`, `rejected_sales.parquet`, dashboard page 5 waterfall, `test_dirty_vs_oracle.py` |
 | Warehouse (2.5) | `current.json`, `publications.jsonl`, `warehouse/checks.py`, idempotency + failure tests |
 | Advanced Python (3.5) | 02 §3 table, `extract/base.py`, `rules.py` decorators, `reader.py` context manager, benchmark report |

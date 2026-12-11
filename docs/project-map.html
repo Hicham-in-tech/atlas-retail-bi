@@ -104,10 +104,10 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px}
 <div class="in">
   <div class="hero">
     <div>
-      <h1>The design is locked; the build starts on day 1</h1>
+      <h1>Days 1 and 2 are built; the team tracks start on day 3</h1>
       <p class="lede">Atlas Retail BI turns four messy synthetic sources into a validated DuckDB star schema and a five-page Streamlit dashboard. Every number is exact to the centime and every rejected row carries a reason. Click a stage to see what it does, what it writes, and who owns it.</p>
     </div>
-    <div class="key"><b>0 / 15 days</b><span>Docs v2 and six diagrams done. No code, data or tests yet. Next step: <strong>contracts.py</strong> and the repo skeleton.</span></div>
+    <div class="key"><b>2 / 15 days</b><span>Core skeleton, contracts, money, generator dimensions, CSV extractor, KPIs, lock and dashboard shell are done, with 73 tests passing. Next: the sales generator and the teammates&#39; first tasks.</span></div>
   </div>
 
   <div class="rail" id="rail">
@@ -120,8 +120,8 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px}
 
 <section class="band" id="have">
 <div class="in">
-  <h2>What the folder holds today: a plan, not a product</h2>
-  <p class="mute">You mentioned an existing project, but there is no source code yet, only the brief and the design docs. Everything below the "Code" row still needs to be built.</p>
+  <h2>What the folder holds today</h2>
+  <p class="mute">Days 1–2 of the core are committed on <code>main</code>. Each teammate has a branch with stub files that only she edits.</p>
   <div class="scroll">
   <table class="stack">
     <thead><tr><th>Item</th><th>Path</th><th>Status</th><th>Notes</th></tr></thead>
@@ -309,7 +309,7 @@ const stages=[
   does:['Serves the stores JSON from a ThreadingHTTPServer on 127.0.0.1:8000, plus a /health endpoint','--fail-first N returns HTTP 503 to show retries','--delay S slows responses to show the timeout'],out:'{data:[…], meta:{…}}'},
  {n:'Extract',t:'ABC · Requests',o:'raw Parquet',own:'B',days:'2–4',files:'src/retail_bi/extract/',
   does:['An Extractor ABC uses a template method: _read, then schema check, then snapshot','Four adapters: chunked CSV generator, Excel, SQLite, HTTP','Every column is read as a string so bad values reach the rules instead of crashing the reader','HTTP: timeout (3.05 s, 10 s) and urllib3 Retry ×3 on 502/503/504 only'],
-  out:'data/raw/<run_id>/<source>.parquet + _metadata.json (exist_ok=False, so it is immutable)'},
+  out:'data/raw/<run_id>/<source>.parquet + <source>.meta.json (exclusive-create files: immutable)'},
  {n:'Transform',t:'pandas · NumPy',o:'outcomes',own:'B·C',days:'3–6',files:'transform/normalize.py, rules.py, classify.py, finance.py',
   does:['Normalize IDs, labels, statuses and whitespace','The @rule decorator registry produces one boolean mask per reason code','The 12-step precedence gives each line exactly one outcome','Finance for accepted lines uses int64 centimes and half-up rounding'],out:'accepted / cancelled / duplicate / rejected frames'},
  {n:'Quality gate',t:'reconciliation',o:'report.json',own:'C',days:'5–6',files:'src/retail_bi/quality/',
@@ -343,10 +343,10 @@ const inv=[
  ['Design docs v2','docs/01 … 07 + README','ok','Upgraded today; 06 and 07 are new'],
  ['Diagrams v2','docs/diagrams/*.puml (6)','ok','4 updated, 2 new: record lifecycle and classes'],
  ['Original docs','docs/_archive/v1/','ok','Kept for reference'],
- ['Code','src/, dashboard/, scripts/','no','Starts day 1'],
- ['Generated data','data/source/…','no','Produced by the generator'],
- ['Tests','tests/','no','Mini fixture on day 1'],
- ['Git repository','.git','no','git init on day 1'],
+ ['Core code (days 1–2)','src/retail_bi/, dashboard/','ok','Contracts, config, money, datagen dimensions, CSV extractor, snapshot, finance, KPIs, lock, dashboard shell'],['Teammate stubs','extract/*, analytics/olap.py, views/*, scripts/*','no','Assigned in Notion; one owner per file'],
+ ['Generated data','data/source/…','no','Dimensions only; sales on day 3'],
+ ['Tests','tests/','ok','73 passing; 28-line hand-checked mini fixture'],
+ ['Git repository','.git','ok','main, hicham + 4 teammate branches; remote to add'],['Design system','docs/08, dashboard/components/theme.py','ok','Validated palette + Nano Banana prompt'],
  ['Report, slides, contribution log','reports/','no','Days 13–14']];
 document.getElementById('inv').innerHTML=inv.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td><span class="chip ${r[2]}">${r[2]==='ok'?'Done':'To build'}</span></td><td>${esc(r[3])}</td></tr>`).join('');
 
