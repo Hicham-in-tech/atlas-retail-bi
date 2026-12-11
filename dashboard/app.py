@@ -6,8 +6,10 @@ only that file. Run with:  streamlit run dashboard/app.py
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from datetime import date
+from pathlib import Path
 
 import components.theme  # noqa: F401  (registers the "atlas" Plotly template)
 import pandas as pd
@@ -16,22 +18,34 @@ from components.context import PageContext
 from views import customers, overview, products, quality, stores
 
 from retail_bi.analytics.filters import FilterSpec, apply_filters
+from retail_bi.config import load_config
 from retail_bi.demo import build_mini_sales_view
+from retail_bi.warehouse.reader import WarehouseReader, read_manifest
 
 st.set_page_config(page_title="Atlas Retail BI", layout="wide")
 
 FILTER_KEYS = ("f_dates", "f_cities", "f_categories", "f_segments")
 
 
+def warehouse_dir() -> Path:
+    """Where the pipeline publishes (override with ATLAS_WAREHOUSE_DIR, e.g. in tests)."""
+    override = os.environ.get("ATLAS_WAREHOUSE_DIR")
+    return Path(override) if override else load_config().path("warehouse")
+
+
 @st.cache_data(show_spinner=False)
 def load_view(snapshot_id: str) -> pd.DataFrame:
     """Cached per snapshot id: a new publication changes the key and refreshes the data."""
-    # Day 9: read warehouse/current.json and use WarehouseReader. Until then: demo data.
-    return build_mini_sales_view()
+    if snapshot_id == "demo":
+        return build_mini_sales_view()
+    with WarehouseReader(warehouse_dir()) as reader:
+        return reader.sales_view()
 
 
 def current_snapshot_id() -> str:
-    return "demo"
+    """Snapshot id from warehouse/current.json, or ``demo`` when nothing is published yet."""
+    manifest = read_manifest(warehouse_dir())
+    return str(manifest["snapshot_id"]) if manifest else "demo"
 
 
 def reset_filters() -> None:

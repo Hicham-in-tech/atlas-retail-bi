@@ -40,8 +40,8 @@ def test_generate_is_deterministic_and_writes_sources(tmp_path: Path) -> None:
     m1 = generate(2026, tmp_path / "a", ["clean"])
     m2 = generate(2026, tmp_path / "b", ["clean"])
     m3 = generate(7, tmp_path / "c", ["clean"])
-    assert m1["sha256"] == m2["sha256"]
-    assert m1["sha256"]["customers"] != m3["sha256"]["customers"]
+    assert m1["clean"]["sha256"] == m2["clean"]["sha256"]
+    assert m1["clean"]["sha256"]["customers"] != m3["clean"]["sha256"]["customers"]
 
     folder = tmp_path / "a" / "clean"
     products = pd.read_excel(folder / "products.xlsx", sheet_name="products", dtype=str)

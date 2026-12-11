@@ -14,7 +14,7 @@ and verified by **pytest**.
 ![tests](https://img.shields.io/badge/tests-73%20passing-0aac23)
 ![typing](https://img.shields.io/badge/mypy-strict-257de0)
 ![lint](https://img.shields.io/badge/ruff-clean-f47230)
-![status](https://img.shields.io/badge/progress-day%202%20of%2015-f2a600)
+![status](https://img.shields.io/badge/progress-day%203--8%20core%20done-f2a600)
 
 ---
 
@@ -76,9 +76,9 @@ Detailed PlantUML diagrams (system, ETL sequence, star schema, deployment, recor
 | Config, contracts, errors, structured logging, exact money | ✅ day 1 |
 | Generator (stores, products, customers), extractor ABC, chunked CSV, immutable snapshots | ✅ day 2 |
 | Line finance, global filters, 9 KPIs, writer lock + atomic publish, dashboard shell | ✅ day 2 |
-| Sales generator + anomalies + oracle, classification, quality gate | ⏳ days 3–6 |
+| Sales generator + anomalies + oracle, classification, quality gate | ✅ core done (verified against the oracle) |
 | Excel / SQLite / HTTP extractors, stores API | ⏳ team tracks, days 3–5 |
-| DuckDB build & publish, pipeline CLI, Prefect | ⏳ days 5–8 |
+| DuckDB build & publish, pipeline CLI, Prefect flow, executive page | ✅ core done |
 | OLAP, five dashboard pages, benchmark, report | ⏳ days 4–14 |
 
 ## Quick start
@@ -94,7 +94,7 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 Copy-Item config\config.example.toml config\config.toml   # optional local overrides
-pytest                                                      # 73 tests, a few seconds
+pytest                                                      # 109 tests, about 30 s
 ```
 
 ## Commands
@@ -105,16 +105,18 @@ pytest                                                      # 73 tests, a few se
 |---|---|
 | Run the tests | `pytest` (quick loop: `pytest -m "not slow"`) |
 | Lint / types | `ruff check .` · `mypy` |
-| Generate source data (dimensions today) | `python scripts/generate_data.py --seed 2026 --output data/source` |
-| Dashboard (demo data until the warehouse is published) | `streamlit run dashboard/app.py` |
+| Generate source data (clean / dirty / corrupt, about 60,000 lines each) | `python scripts/generate_data.py --seed 2026 --output data/source` (`--orders 3000` for a small set) |
+| ETL once | `python -m retail_bi run --dataset dirty --dev-readers` (`--dev-readers` is temporary until the Excel/SQLite/HTTP extractors merge) |
+| Controlled failure (gate stops, old snapshot kept) | `python -m retail_bi run --dataset corrupt --dev-readers` |
+| Published snapshot | `python -m retail_bi status` |
+| Orchestrated run / daily schedule | `python -m retail_bi.orchestration --dev-readers run` · `python -m retail_bi.orchestration serve` |
+| Dashboard (reads the published warehouse; demo data when nothing is published) | `streamlit run dashboard/app.py` |
 
 **Planned**: each command is added here when it lands.
 
 | Purpose | Command |
 |---|---|
 | Stores API | `python scripts/serve_api.py --dataset dirty --port 8000` |
-| ETL once | `retail-bi run` · controlled failure: `retail-bi run --dataset corrupt` |
-| Orchestration | `prefect server start` then `python -m retail_bi.orchestration serve` |
 | Benchmark | `python scripts/benchmark.py --sizes 50000 250000 --repeat 5` |
 
 Configuration lives in [`config/config.example.toml`](config/config.example.toml). Values can be overridden with

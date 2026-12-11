@@ -163,7 +163,10 @@ Each raw sales line ends in **exactly one** outcome. The rules are evaluated in 
 |---:|---|---|
 | 1 | `EXACT_DUPLICATE` | `duplicate_removed` (first occurrence kept) |
 | 2 | `KEY_CONFLICT` | `rejected` (every row with that `line_id`) |
-| 3 | `MISSING_REQUIRED` / `INVALID_ID_FORMAT` | `rejected` |
+| 3 | `MISSING_REQUIRED` (blank ID column only) / `INVALID_ID_FORMAT` | `rejected` |
+
+_A blank date, quantity, price, discount or status is not `MISSING_REQUIRED`: it takes its own specific code below (`MISSING_DATE`, `INVALID_QUANTITY` ...)._
+
 | 4 | `MISSING_DATE` → `INVALID_DATE` → `DATE_OUT_OF_RANGE` | `rejected` |
 | 5 | `INVALID_QUANTITY` | `rejected` |
 | 6 | `INVALID_PRICE` | `rejected` |

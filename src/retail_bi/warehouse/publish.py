@@ -28,6 +28,43 @@ def atomic_write_json(path: Path, payload: Any) -> None:
         tmp.unlink(missing_ok=True)
 
 
+MANIFEST_NAME = "current.json"
+HISTORY_NAME = "publications.jsonl"
+VERSIONS_DIR = "versions"
+
+
+def snapshot_path(warehouse_dir: Path, run_id: str) -> Path:
+    return warehouse_dir / VERSIONS_DIR / f"atlas_{run_id}.duckdb"
+
+
+def publish_snapshot(warehouse_dir: Path, manifest: dict[str, Any], keep: int) -> list[Path]:
+    """Make ``manifest`` current (atomic swap), append the history, then apply retention.
+
+    Returns the version files that could not be deleted (e.g. still open by a Windows reader).
+    """
+    atomic_write_json(warehouse_dir / MANIFEST_NAME, manifest)
+    with (warehouse_dir / HISTORY_NAME).open("a", encoding="utf-8") as history:
+        history.write(json.dumps(manifest, ensure_ascii=False, default=str) + "\n")
+    return apply_retention(warehouse_dir, keep, str(manifest["snapshot_id"]))
+
+
+def apply_retention(warehouse_dir: Path, keep: int, current_id: str) -> list[Path]:
+    """Delete the oldest snapshots beyond ``keep``; never the current one."""
+    versions = sorted((warehouse_dir / VERSIONS_DIR).glob("atlas_*.duckdb"))  # run ids sort by UTC time
+    protected = {f"atlas_{current_id}.duckdb", *(p.name for p in versions[-max(keep, 1):])}
+    undeleted: list[Path] = []
+    for path in versions:
+        if path.name in protected:
+            continue
+        try:
+            path.unlink()
+            path.with_name(path.name + ".wal").unlink(missing_ok=True)
+        except PermissionError:  # a reader still holds the file on Windows: retry on the next publish
+            get_logger("warehouse").warning("retention_deferred", extra={"file": path.name})
+            undeleted.append(path)
+    return undeleted
+
+
 def pid_alive(pid: int) -> bool:
     """True if a process with ``pid`` is running. Never sends a signal on Windows."""
     if pid <= 0:

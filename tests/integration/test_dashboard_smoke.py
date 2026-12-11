@@ -2,21 +2,43 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from retail_bi.config import AppConfig
+from retail_bi.warehouse.reader import read_manifest
+
 pytestmark = pytest.mark.integration
 DASHBOARD = Path(__file__).resolve().parents[2] / "dashboard"
 
 
-def test_default_page_renders_kpis() -> None:
+def test_default_page_renders_kpis(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ATLAS_WAREHOUSE_DIR", str(tmp_path / "empty"))  # nothing published -> demo data
     at = AppTest.from_file(str(DASHBOARD / "app.py"), default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     labels = [m.label for m in at.metric]
     assert "Net revenue" in labels and len(labels) == 8
     assert next(m.value for m in at.metric if m.label == "Net revenue").startswith("8784.60")
+
+
+def test_dashboard_reads_the_published_warehouse(
+    small_generated: Path, make_cfg: Callable[..., AppConfig], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.helpers import run_pipeline
+
+    cfg = make_cfg(small_generated, "dirty")
+    assert run_pipeline(cfg).status == "success"
+    manifest = read_manifest(cfg.path("warehouse"))
+    assert manifest is not None
+    monkeypatch.setenv("ATLAS_WAREHOUSE_DIR", str(cfg.path("warehouse")))
+    at = AppTest.from_file(str(DASHBOARD / "app.py"), default_timeout=120).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert not at.warning  # no "demo data" banner
+    assert manifest["snapshot_id"] in at.caption[0].value
+    assert len(at.metric) == 8
 
 
 def _render_page(dashboard: str, module: str, empty: bool) -> None:

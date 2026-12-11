@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from retail_bi.config import AppConfig
 
@@ -14,6 +15,40 @@ def new_run_id(now: datetime | None = None) -> str:
     """``YYYYMMDDTHHMMSSZ-<6 hex>``: sortable by time and unique across concurrent starts."""
     moment = (now or datetime.now(UTC)).astimezone(UTC)
     return f"{moment:%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
+
+
+@dataclass(frozen=True, slots=True)
+class StageResult:
+    name: str
+    status: str  # "ok" | "failed"
+    duration_s: float
+    rows_in: int | None = None
+    rows_out: int | None = None
+    detail: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class RunResult:
+    run_id: str
+    dataset: str
+    status: str  # "success" | "failed"
+    started_at: datetime
+    finished_at: datetime | None = None
+    stages: list[StageResult] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)
+    snapshot_id: str | None = None
+    error_type: str | None = None
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.status == "success"
+
+    def to_dict(self) -> dict[str, Any]:
+        body = asdict(self)
+        body["started_at"] = self.started_at.isoformat()
+        body["finished_at"] = self.finished_at.isoformat() if self.finished_at else None
+        return body
 
 
 @dataclass(frozen=True, slots=True)
