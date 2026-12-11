@@ -1,0 +1,48 @@
+@startuml
+title Atlas Retail BI - system context and containers
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+actor "Retail manager" as Manager
+actor "Project team / evaluator" as Team
+
+package "Local Python environment" {
+  component "Synthetic data generator\n(fixed seed)" as Generator
+  component "Source files\nSales CSV | Product XLSX\nCustomer SQLite" as Sources
+  component "Local stores API\nPython HTTP server" as API
+  component "Extractor adapters\nCSV / Excel / SQLite / HTTP" as Extractors
+  database "Immutable raw snapshots\nParquet by run ID" as Raw
+  component "Transform + quality gate\nnormalize / quarantine / reconcile" as Quality
+  folder "Processed Parquet\nquality report + rejects" as Processed
+  database "Versioned DuckDB\nStar schema" as Warehouse
+  component "KPI + OLAP package\nfilter-aware Python functions" as Analytics
+  component "Streamlit + Plotly\n5 dashboard pages" as Dashboard
+  component "Prefect flow\nextract -> transform -> validate -> load" as Prefect
+  component "Run logs + snapshot manifest" as Ops
+}
+
+Generator --> Sources : creates deterministic inputs
+Generator --> API : creates stores payload
+Sources --> Extractors : read local files
+API --> Extractors : Requests with timeout/retry
+Extractors --> Raw : write immutable snapshot
+Raw --> Quality : source records
+Quality --> Processed : accepted / rejected / cancellations
+Processed --> Warehouse : staged full refresh
+Warehouse --> Analytics : read published snapshot
+Analytics --> Dashboard : filtered metrics + tables
+Prefect ..> Extractors : orchestrates
+Prefect ..> Quality : orchestrates
+Prefect ..> Warehouse : validates and publishes
+Prefect --> Ops : run metadata and status
+Warehouse --> Ops : current snapshot ID
+Manager --> Dashboard : filters, drill-down, export
+Team --> Generator : generate / verify
+Team --> Prefect : run / inspect
+
+note bottom of Warehouse
+Publish only a fully validated version.
+Retain prior valid snapshot for rollback.
+end note
+@enduml

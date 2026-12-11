@@ -1,0 +1,58 @@
+@startuml
+title Atlas Retail BI - sales line classification (precedence, v2)
+skinparam shadowing false
+start
+:raw sales line (all strings)\n+ source_row_number;
+:normalize ids, status, whitespace;
+if (exact copy of an earlier line?) then (yes)
+  #lightgray:DUPLICATE_REMOVED\n(EXACT_DUPLICATE);
+  stop
+endif
+if (line_id shared with a different payload?) then (yes)
+  #pink:REJECTED KEY_CONFLICT\n(all versions);
+  stop
+endif
+if (required field missing / bad id format?) then (yes)
+  #pink:REJECTED MISSING_REQUIRED | INVALID_ID_FORMAT;
+  stop
+endif
+if (date missing / invalid / out of range?) then (yes)
+  #pink:REJECTED *_DATE;
+  stop
+endif
+if (quantity not an integer >= 1?) then (yes)
+  #pink:REJECTED INVALID_QUANTITY;
+  stop
+endif
+if (price < 0 or > 2 decimals?) then (yes)
+  #pink:REJECTED INVALID_PRICE;
+  stop
+endif
+if (discount outside [0,1) or > 2 decimals?) then (yes)
+  #pink:REJECTED INVALID_DISCOUNT;
+  stop
+endif
+if (status not completed/cancelled?) then (yes)
+  #pink:REJECTED INVALID_STATUS;
+  stop
+endif
+if (product / customer / store unknown?) then (yes)
+  #pink:REJECTED UNKNOWN_*;
+  stop
+endif
+if (order's surviving lines disagree on\ndate/customer/store/status?) then (yes)
+  #pink:REJECTED ORDER_INCOHERENT\n(whole order);
+  stop
+endif
+if (status == cancelled?) then (yes)
+  #lightyellow:CANCELLED\n(reported, not in fact);
+  stop
+endif
+#lightgreen:ACCEPTED -> finance (int64 centimes) -> fact_sales;
+stop
+note right
+raw = accepted + cancelled
+    + duplicate_removed + rejected
+(CRITICAL check)
+end note
+@enduml

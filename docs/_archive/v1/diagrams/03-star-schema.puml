@@ -1,0 +1,69 @@
+@startuml
+title Atlas Retail BI - DuckDB dimensional model
+hide methods
+hide stereotypes
+skinparam linetype ortho
+
+entity "dim_date" as Date {
+  * date_id : INTEGER <<PK>>
+  --
+  date : DATE
+  year : SMALLINT
+  quarter : SMALLINT
+  month : SMALLINT
+  day : SMALLINT
+  weekday : SMALLINT
+}
+
+entity "dim_product" as Product {
+  * product_id : VARCHAR <<PK>>
+  --
+  product_name : VARCHAR
+  category : VARCHAR
+  unit_cost_mad : DECIMAL
+}
+
+entity "dim_customer" as Customer {
+  * customer_id : VARCHAR <<PK>>
+  --
+  customer_name : VARCHAR
+  segment : VARCHAR
+  city : VARCHAR <<residence>>
+}
+
+entity "dim_store" as Store {
+  * store_id : VARCHAR <<PK>>
+  --
+  store_name : VARCHAR
+  city : VARCHAR <<store location>>
+  region : VARCHAR
+}
+
+entity "fact_sales" as Fact {
+  * line_id : VARCHAR <<PK>>
+  --
+  order_id : VARCHAR
+  date_id : INTEGER <<FK>>
+  product_id : VARCHAR <<FK>>
+  customer_id : VARCHAR <<FK>>
+  store_id : VARCHAR <<FK>>
+  quantity : INTEGER
+  unit_price_mad : DECIMAL
+  discount_rate : DECIMAL
+  unit_cost_mad : DECIMAL
+  net_revenue : DECIMAL
+  cost : DECIMAL
+  gross_profit : DECIMAL
+}
+
+Date ||--o{ Fact : date_id
+Product ||--o{ Fact : product_id
+Customer ||--o{ Fact : customer_id
+Store ||--o{ Fact : store_id
+
+note bottom of Fact
+Grain: one valid completed order line.
+Cancelled, duplicate, rejected rows are excluded.
+Money uses documented centime rounding.
+end note
+@enduml

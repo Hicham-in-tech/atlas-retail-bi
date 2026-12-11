@@ -1,0 +1,48 @@
+@startuml
+title Atlas Retail BI - local deployment and read/write coordination
+left to right direction
+skinparam componentStyle rectangle
+
+node "Developer / evaluator workstation" {
+  artifact "Python 3.11/3.12\nvirtual environment" as Venv
+  node "Source generation + local API" {
+    artifact "scripts/generate_data.py" as Gen
+    artifact "data/source/*" as Src
+    artifact "scripts/serve_api.py\n127.0.0.1:8000" as Api
+  }
+  node "Pipeline process\nPrefect or manual" {
+    artifact "extract / transform / validate" as ETL
+    artifact "run-scoped Parquet\ndata/raw + processed" as Parquet
+    artifact "staging DuckDB\nwarehouse/versions" as Stage
+    artifact "single writer lock" as Lock
+    artifact "current.json\nsnapshot manifest" as Pointer
+  }
+  node "Dashboard process\nStreamlit" {
+    artifact "dashboard/app.py" as App
+    artifact "read-only DuckDB handle\nresolved snapshot" as Reader
+    artifact "cache keyed by snapshot ID" as Cache
+  }
+  artifact "logs/ + quality reports" as Logs
+}
+
+Venv --> Gen
+Gen --> Src
+Gen --> Api : writes store payload
+Src --> ETL
+Api --> ETL : local HTTP / Requests
+ETL --> Lock : acquire before warehouse publication
+ETL --> Parquet
+ETL --> Stage : build and validate candidate
+Stage --> Pointer : publish pointer only on success
+Pointer --> Reader : resolve stable version
+Reader --> App
+App --> Cache
+ETL --> Logs
+App --> Logs : dashboard diagnostics (no raw PII)
+
+note bottom of Pointer
+Version files are immutable after publish.
+Retain last successful version; clean old versions
+only after readers no longer need them.
+end note
+@enduml

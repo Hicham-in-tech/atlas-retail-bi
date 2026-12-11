@@ -1,0 +1,56 @@
+@startuml
+title Atlas Retail BI - run lifecycle, quality gate and publication (v2)
+autonumber
+skinparam shadowing false
+actor Operator
+participant "CLI / Prefect flow" as Flow
+participant "Extractors" as Ex
+database "raw/<run_id>" as Raw
+participant "Transform\n(normalize, classify, finance)" as Tr
+participant "Quality gate" as QG
+database "processed + rejected\n+ quality_report" as Proc
+participant "WriterLock" as Lock
+database "versions/atlas_<run_id>.duckdb" as Stage
+participant "current.json" as Man
+participant "Dashboard" as UI
+
+Operator -> Flow : run (manual or 06:00 schedule)
+Flow -> Flow : RunContext(run_id, config, logger)
+Flow -> Ex : extract 4 sources (strings only)
+alt source missing / schema mismatch
+  Ex --> Flow : SourceSchemaError
+  Flow -> Operator : FAILED (no retry)
+else API transient error
+  Ex -> Ex : urllib3 Retry (3x, backoff)
+  Ex --> Flow : TransientSourceError -> Prefect retries task once
+end
+Ex -> Raw : Parquet + _metadata.json (exist_ok=False)
+Flow -> Tr : classify every line (12-step precedence)
+Tr -> QG : outcomes + financials
+QG -> Proc : write report (always) + rejected rows
+alt CRITICAL finding
+  QG --> Flow : CriticalQualityError
+  Flow -> Operator : FAILED; current snapshot unchanged
+else passed (maybe WARNINGs)
+  Flow -> Lock : acquire (O_EXCL)
+  alt lock held
+    Lock --> Flow : LockBusyError
+  else acquired
+    Flow -> Stage : build star schema from processed Parquet
+    Flow -> Stage : close, reopen read-only, run checks\n(grain, PK/FK, reconciliation, SUM(mad)*100 = SUM(cents))
+    alt checks fail
+      Flow -> Stage : delete staged file
+      Flow -> Operator : FAILED; previous snapshot kept
+    else checks pass
+      Flow -> Man : write tmp -> os.replace (atomic)
+      Flow -> Flow : append publications.jsonl, retention(keep 3)
+      Flow -> Lock : release
+      Flow -> Operator : SUCCESS + counts + snapshot_id
+    end
+  end
+end
+== reading ==
+UI -> Man : read snapshot_id (each rerun)
+UI -> Stage : read-only connect (on cache miss only)
+UI -> UI : st.cache_data keyed by snapshot_id
+@enduml

@@ -1,0 +1,21 @@
+Chers étudiants,
+Dans le cadre du module  du Master Big Data and Artificial Intelligence, vous êtes amenés à réaliser un projet de conception et de développement d'une plateforme complète de Business Intelligence, en utilisant exclusivement Python comme langage de programmation.
+L'objectif de ce projet est de mettre en pratique les connaissances acquises durant le module à travers un cas concret, couvrant l'ensemble du cycle de traitement et de valorisation des données, depuis leur extraction jusqu'à leur visualisation dans un tableau de bord interactif.
+Vous serez notamment amenés à :
+Collecter des données provenant de sources hétérogènes.
+Concevoir et implémenter un pipeline ETL.
+Nettoyer, transformer et valider les données.
+Concevoir un entrepôt de données basé sur un schéma en étoile.
+Calculer des indicateurs clés de performance (KPI).
+Développer des tableaux de bord interactifs avec Streamlit et Plotly.
+Automatiser le pipeline de traitement des données.
+Mettre en pratique les concepts avancés de la programmation Python.
+Intégrer, à titre complémentaire, des techniques de Machine Learning pour l'analyse prédictive.
+Travail en groupes de cinq étudiants.
+Durée de réalisation : 15 jours.
+Remise du code source, du rapport technique et de l'application fonctionnelle.
+Présentation et démonstration du projet à la fin de la période de réalisation.
+Le cahier des charges détaillé, les exigences techniques, les livrables attendus ainsi que les critères d'évaluation figurent dans le document joint.
+Une attention particulière sera accordée à la qualité du code, à sa modularité, à la pertinence des analyses, à l'automatisation des traitements ainsi qu'à la contribution individuelle de chaque membre du groupe.
+Je vous encourage à faire preuve d'autonomie, de rigueur, de créativité et d'esprit d'équipe dans la réalisation de ce projet.
+Bon courage à toutes et à tous.

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Retail BI map</title>
+<meta name="claude:search" content="A one-page project map for a Python business-intelligence capstone: an interactive ETL pipeline rail from synthetic sources to a DuckDB star schema and a Streamlit dashboard. It shows what exists, the design decisions, the 15-day Gantt plan, team tracks, tests, commands and the grading rubric. Also called a project overview, architecture map or build plan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6573,#9aa4b1);--rule:light-dark(#e3e6ea,#262c33);--soft:light-dark(#f4f6f8,#171c22);--y:#ffd84a;--yk:#101418;
+--A:#3b6fd8;--B:#1f8a8a;--C:#7a5cc7;--D:#e07a2f;--E:#5b6573;--ok:light-dark(#1d7a46,#5fd08f);--bad:light-dark(#c23b3b,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px);border-top:1px solid var(--rule)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 8px;font-weight:800}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;color:var(--mute)}
+.mute{color:var(--mute)}
+small,.sm{font-size:13px}
+code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:16px;border-radius:8px;font-size:14px;line-height:1.5;margin:0}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px max(5vw,16px);border-bottom:1px solid var(--rule)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:6px;font-weight:500}
+nav a:hover,nav a:focus-visible{background:var(--soft)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:32px;align-items:end;margin-bottom:28px}
+.key{background:var(--y);color:var(--yk);padding:20px 22px;border-radius:10px}
+.key b{display:block;font-size:44px;line-height:1;font-weight:800}
+.key span{font-size:15px}
+/* pipeline rail */
+.rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:22px;margin:8px 0 0;position:relative}
+.orch{grid-column:3/7;border:1.5px dashed var(--mute);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--mute);text-align:center;margin-bottom:-8px}
+.st{position:relative;text-align:left;font:inherit;color:inherit;background:var(--soft);border:2px solid transparent;border-radius:10px;padding:14px 12px;min-height:128px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.st:not(:last-child)::after{content:"";position:absolute;right:-19px;top:50%;width:16px;height:2px;background:var(--mute)}
+.st:not(:last-child)::before{content:"";position:absolute;right:-21px;top:calc(50% - 4px);border:5px solid transparent;border-left-color:var(--mute)}
+.st b{font-size:16px;line-height:1.2}
+.st i{font-style:normal;font-size:13px;color:var(--mute)}
+.st em{font-style:normal;font-size:13px;margin-top:auto;font-weight:700}
+.st[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.st:focus-visible{outline:3px solid var(--A);outline-offset:2px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:22px;padding:22px;border:1px solid var(--rule);border-radius:10px}
+.detail ul{margin:0;padding-left:20px}
+.detail li{margin-bottom:4px}
+.meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px;align-content:start}
+.meta dt{color:var(--mute)}
+.meta dd{margin:0}
+/* grids */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{border-top:3px solid var(--ink);padding-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}
+.chip{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft)}
+.chip.ok{color:var(--ok)}.chip.no{color:var(--bad)}
+/* outcome bar */
+.ob{display:flex;height:44px;border-radius:8px;overflow:hidden;margin:10px 0}
+.ob div{display:flex;align-items:center;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}
+/* gantt */
+.gantt{font-size:13px;min-width:760px}
+.gr{display:grid;grid-template-columns:minmax(150px,220px) repeat(15,minmax(26px,1fr));border-bottom:1px solid var(--rule);align-items:center}
+.gr>div{padding:6px 0}
+.gantt .hd{font-weight:700;color:var(--mute);text-align:center}
+.gantt .lb{padding-right:10px}
+.bar{height:18px;border-radius:4px;margin:0 1px}
+.cp{background:var(--y);color:var(--yk);border-radius:4px;text-align:center;font-weight:800}
+/* rubric */
+.rb{display:grid;grid-template-columns:minmax(140px,260px) minmax(0,1fr) 44px;gap:8px 14px;align-items:center;font-size:15px}
+.rb .t{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}
+.rb .t div{height:100%;background:var(--ink)}
+.rb b{text-align:right}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.steps div{background:var(--soft);border-radius:8px;padding:12px;font-size:14px}
+.steps b{display:block;font-size:15px;margin-bottom:4px}
+button.copy{font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.copy:focus-visible{outline:3px solid var(--A);outline-offset:2px}
+.prehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+svg text{fill:currentColor;font-family:Manrope,system-ui,sans-serif}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:1000px){.rail{grid-template-columns:repeat(4,minmax(0,1fr))}.orch{grid-column:1/-1}.st:nth-child(4n+1)::after,.st:nth-child(4n+1)::before{display:none}}
+@media(max-width:820px){.hero,.detail,.g2{grid-template-columns:minmax(0,1fr)}.g3,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.st::after,.st::before{display:none}.g3,.steps{grid-template-columns:minmax(0,1fr)}.rb{grid-template-columns:minmax(0,1fr) 40px}.rb .t{grid-column:1/-1;order:3}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.st{transition:border-color .15s,background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#pipeline">Pipeline</a><a href="#have">What we have</a><a href="#upgrades">What changed</a><a href="#data">Data &amp; quality</a><a href="#model">Warehouse</a><a href="#dashboard">Dashboard</a><a href="#plan">15-day plan</a><a href="#team">Team</a><a href="#stack">Stack</a><a href="#tests">Tests</a><a href="#run">Commands</a><a href="#rubric">Rubric</a>
+</nav>
+
+<section class="band" id="pipeline" style="border-top:0">
+<div class="in">
+  <div class="hero">
+    <div>
+      <h1>The design is locked; the build starts on day 1</h1>
+      <p class="lede">Atlas Retail BI turns four messy synthetic sources into a validated DuckDB star schema and a five-page Streamlit dashboard. Every number is exact to the centime and every rejected row carries a reason. Click a stage to see what it does, what it writes, and who owns it.</p>
+    </div>
+    <div class="key"><b>0 / 15 days</b><span>Docs v2 and six diagrams done. No code, data or tests yet. Next step: <strong>contracts.py</strong> and the repo skeleton.</span></div>
+  </div>
+
+  <div class="rail" id="rail">
+    <div class="orch">Prefect 3 flow · 4 tasks · daily 06:00 Africa/Casablanca · same Pipeline as the <code>retail-bi run</code> CLI</div>
+  </div>
+
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="band" id="have">
+<div class="in">
+  <h2>What the folder holds today: a plan, not a product</h2>
+  <p class="mute">You mentioned an existing project, but there is no source code yet, only the brief and the design docs. Everything below the "Code" row still needs to be built.</p>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Item</th><th>Path</th><th>Status</th><th>Notes</th></tr></thead>
+    <tbody id="inv"></tbody>
+  </table>
+  </div>
+</div>
+</section>
+
+<section class="band" id="upgrades">
+<div class="in">
+  <h2>What v2 decides that v1 left open</h2>
+  <p class="mute">The v1 docs listed the brief's requirements and left the hard choices "to decide". v2 makes those choices, so five people can code in parallel from day 2. Full decision log: <code>docs/04</code>, ADR-01 to ADR-18.</p>
+  <div class="g3" id="ups"></div>
+</div>
+</section>
+
+<section class="band" id="data">
+<div class="in">
+  <h2>Every raw line lands in exactly one bucket</h2>
+  <p>The dirty dataset is clean data plus 13 documented anomaly types with exact counts. A 12-step precedence classifies each line. The reconciliation identity is a hard stop: <code>raw = accepted + cancelled + duplicate_removed + rejected</code>.</p>
+  <div class="ob" role="img" aria-label="Illustrative outcome split for the dirty run: about 93.5 percent accepted, 4 percent cancelled, 0.5 percent duplicates, 2 percent rejected">
+    <div style="flex:56486;background:var(--ink);color:var(--bg)">Accepted ≈ 56,486</div>
+    <div style="flex:2390;background:var(--D);color:#fff">Cancelled</div>
+    <div style="flex:300;background:var(--mute)"></div>
+    <div style="flex:1224;background:var(--bad);color:#fff"></div>
+  </div>
+  <div class="legend"><span><i class="dot" style="background:var(--ink)"></i>Accepted → fact_sales</span><span><i class="dot" style="background:var(--D)"></i>Cancelled ≈ 2,390 (reported, not in facts)</span><span><i class="dot" style="background:var(--mute)"></i>Exact duplicates 300</span><span><i class="dot" style="background:var(--bad)"></i>Rejected ≈ 1,224 → quarantine</span></div>
+  <p class="sm mute" style="margin-top:6px">Illustrative split from the doc example. The real counts come from the generator's oracle and the first run.</p>
+
+  <div class="g2" style="margin-top:28px">
+    <div>
+      <h3>Rejection precedence (the first failing rule wins)</h3>
+      <div class="scroll">
+      <table class="stack"><thead><tr><th>Step</th><th>Reason code</th><th>Injected</th></tr></thead><tbody id="prec"></tbody></table>
+      </div>
+    </div>
+    <div>
+      <h3>Money is integer math, so it is exact and vectorized</h3>
+<pre>gross_c  = qty * unit_price_c
+net_c    = (gross_c * (10000 - disc_bp) + 5000) // 10000   # half-up
+cost_c   = qty * unit_cost_c
+profit_c = net_c - cost_c</pre>
+      <p class="sm mute" style="margin-top:8px">Centimes in int64 and discounts in basis points. The generator recomputes every line with <code>Decimal</code>, row by row, as an independent oracle; the pipeline must match it to the centime.</p>
+      <h3 style="margin-top:18px">Quality gate</h3>
+      <table><tbody>
+        <tr><td><span class="chip no">Stop</span></td><td>Missing source or column · unbalanced reconciliation · finance identity · unresolved FK · reject rate &gt; 10 % · zero facts</td></tr>
+        <tr><td><span class="chip">Warn</span></td><td>Reject rate &gt; 2 % · cancel rate outside 1–10 %</td></tr>
+      </tbody></table>
+      <h3 style="margin-top:18px">Three datasets, one seed (2026)</h3>
+      <p class="sm"><b>clean</b>: the uncorrupted reference and the test base · <b>dirty</b>: the demo and real warehouse · <b>corrupt</b>: 15 % bad quantities, used to demo a controlled failure that keeps the previous snapshot.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="model">
+<div class="in">
+  <h2>One star, one grain: an accepted completed order line</h2>
+  <div class="g2">
+    <figure>
+      <svg viewBox="0 0 640 380" role="img" aria-label="Star schema: fact_sales in the centre joined to dim_date, dim_product, dim_customer and dim_store" style="width:100%;height:auto">
+        <g stroke="currentColor" stroke-width="1.5" fill="none">
+          <line x1="320" y1="190" x2="120" y2="70"/><line x1="320" y1="190" x2="520" y2="70"/>
+          <line x1="320" y1="190" x2="120" y2="310"/><line x1="320" y1="190" x2="520" y2="310"/>
+        </g>
+        <g font-size="13">
+          <rect x="30" y="30" width="180" height="80" rx="8" fill="var(--soft)" stroke="currentColor"/>
+          <text x="120" y="58" text-anchor="middle" font-weight="800" font-size="15">dim_date</text>
+          <text x="120" y="80" text-anchor="middle">date_id YYYYMMDD</text>
+          <text x="120" y="98" text-anchor="middle">699 days · year_month</text>
+          <rect x="430" y="30" width="180" height="80" rx="8" fill="var(--soft)" stroke="currentColor"/>
+          <text x="520" y="58" text-anchor="middle" font-weight="800" font-size="15">dim_product</text>
+          <text x="520" y="80" text-anchor="middle">P001…P100</text>
+          <text x="520" y="98" text-anchor="middle">category · unit cost</text>
+          <rect x="30" y="270" width="180" height="80" rx="8" fill="var(--soft)" stroke="currentColor"/>
+          <text x="120" y="298" text-anchor="middle" font-weight="800" font-size="15">dim_customer</text>
+          <text x="120" y="320" text-anchor="middle">C0001…C1000</text>
+          <text x="120" y="338" text-anchor="middle">segment · residence city</text>
+          <rect x="430" y="270" width="180" height="80" rx="8" fill="var(--soft)" stroke="currentColor"/>
+          <text x="520" y="298" text-anchor="middle" font-weight="800" font-size="15">dim_store</text>
+          <text x="520" y="320" text-anchor="middle">S01…S08</text>
+          <text x="520" y="338" text-anchor="middle">store city · region</text>
+          <rect x="225" y="135" width="190" height="110" rx="8" fill="var(--y)" stroke="#101418"/>
+          <text x="320" y="164" text-anchor="middle" font-weight="800" font-size="16" style="fill:#101418">fact_sales</text>
+          <text x="320" y="186" text-anchor="middle" style="fill:#101418">PK line_id · 4 FKs</text>
+          <text x="320" y="205" text-anchor="middle" style="fill:#101418">qty · price · discount</text>
+          <text x="320" y="224" text-anchor="middle" style="fill:#101418">revenue · cost · profit</text>
+        </g>
+      </svg>
+      <figcaption>Money is stored twice in fact_sales: as <code>*_cents BIGINT</code> (the source of truth) and as the brief's <code>DECIMAL(18,2)</code> MAD columns. A check asserts they agree.</figcaption>
+    </figure>
+    <div>
+      <h3>Publish means swapping a pointer</h3>
+      <div class="steps" style="grid-template-columns:minmax(0,1fr)">
+        <div><b>Lock</b><code>warehouse/.lock</code> is created with O_EXCL, so only one writer runs. A second writer gets <code>LockBusyError</code>.</div>
+        <div><b>Build new</b><code>versions/atlas_&lt;run_id&gt;.duckdb</code>. Each run writes a new file and never overwrites an old one.</div>
+        <div><b>Check</b>Reopen read-only and check grain, PK/FK, reconciliation and totals.</div>
+        <div><b>Swap</b><code>os.replace(current.json)</code> is atomic on Windows too, and the last 3 snapshots are kept.</div>
+        <div><b>Read</b>The dashboard opens the snapshot read-only, and its cache is keyed by <code>snapshot_id</code>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="dashboard">
+<div class="in">
+  <h2>Five pages share one filter set and one KPI package</h2>
+  <p>The sidebar filters (date range, store city, category, segment, reset) live in <code>app.py</code>. Every page calls <code>retail_bi.analytics</code>, so cards, charts and the CSV export can never disagree.</p>
+  <div class="g3" id="pages"></div>
+  <h3 style="margin-top:26px">KPI rules worth remembering</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>KPI</th><th>Formula</th><th>Edge case</th></tr></thead><tbody id="kpis"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="in">
+  <h2>Five parallel tracks from day 2, four checkpoints</h2>
+  <p class="mute">Day 1 freezes the contracts and builds a 25-line hand-checked fixture, so no track waits for the generator. Feature freeze is day 12.</p>
+  <div class="scroll"><div class="gantt" id="gantt"></div></div>
+  <div class="legend" style="margin-top:12px" id="glegend"></div>
+</div>
+</section>
+
+<section class="band" id="team">
+<div class="in">
+  <h2>Who owns what</h2>
+  <div class="g3" id="tracks"></div>
+  <p class="sm mute" style="margin-top:14px">Each member commits under their own Git identity, owns at least 3 tests, and must be able to explain the whole pipeline at the defense.</p>
+</div>
+</section>
+
+<section class="band" id="stack">
+<div class="in">
+  <h2>Stack: what the brief requires, plus four small additions</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Tool</th><th>Used for</th></tr></thead><tbody id="stk"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="tests">
+<div class="in">
+  <h2>The tests cover the brief's ten cases plus five extras</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Case</th><th>File</th><th>Proves</th></tr></thead><tbody id="tst"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="run">
+<div class="in">
+  <div class="prehead"><h2 style="margin:0">From a fresh clone to the dashboard</h2><button class="copy" id="cp" type="button">Copy commands</button></div>
+<pre id="cmds">py -3.12 -m venv .venv ; .\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+Copy-Item config\config.example.toml config\config.toml
+
+python scripts/generate_data.py --seed 2026 --output data/source
+python scripts/serve_api.py --dataset dirty --port 8000      # own terminal
+retail-bi run                                                # ETL on dirty data
+retail-bi run --dataset corrupt                              # controlled failure
+pytest
+streamlit run dashboard/app.py
+prefect server start                                         # own terminal
+python -m retail_bi.orchestration serve                      # keeps 06:00 schedule alive
+python scripts/benchmark.py --sizes 50000 250000 --repeat 5</pre>
+  <p class="sm mute" style="margin-top:8px">These are planned commands from <code>docs/03</code>. None of them exists until the code is written.</p>
+</div>
+</section>
+
+<section class="band" id="rubric">
+<div class="in">
+  <h2>Where the 20 points are, and the evidence for each</h2>
+  <div class="rb" id="rb"></div>
+</div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T={A:'Data & API',B:'Extract & Transform',C:'Quality & Warehouse',D:'Analytics & Dashboard',E:'Platform & Delivery'};
+
+const stages=[
+ {n:'Generate',t:'numpy · seed 2026',o:'3 datasets',own:'A',days:'2–6',files:'scripts/generate_data.py, src/retail_bi/datagen/',
+  does:['8 stores, 100 products, 1,000 customers, about 24,000 orders and 60,000 lines from 2025-01-01 to 2026-11-30','Writes clean, dirty and corrupt datasets: sales.csv, products.xlsx, customers.sqlite, stores.json','Plants 7 business patterns: a November peak with thin margins, a Ramadan clothing lift, Agadir growth, low-margin accessories, high Corporate order value, the S06 renovation month, home-city shopping','Writes anomaly_manifest.json and expected_outcomes.json, the oracle computed row by row with Decimal'],
+  out:'data/source/{clean,dirty,corrupt}/ + _manifest.json'},
+ {n:'Serve API',t:'http.server',o:'/api/v1/stores',own:'A',days:'3',files:'scripts/serve_api.py',
+  does:['Serves the stores JSON from a ThreadingHTTPServer on 127.0.0.1:8000, plus a /health endpoint','--fail-first N returns HTTP 503 to show retries','--delay S slows responses to show the timeout'],out:'{data:[…], meta:{…}}'},
+ {n:'Extract',t:'ABC · Requests',o:'raw Parquet',own:'B',days:'2–4',files:'src/retail_bi/extract/',
+  does:['An Extractor ABC uses a template method: _read, then schema check, then snapshot','Four adapters: chunked CSV generator, Excel, SQLite, HTTP','Every column is read as a string so bad values reach the rules instead of crashing the reader','HTTP: timeout (3.05 s, 10 s) and urllib3 Retry ×3 on 502/503/504 only'],
+  out:'data/raw/<run_id>/<source>.parquet + _metadata.json (exist_ok=False, so it is immutable)'},
+ {n:'Transform',t:'pandas · NumPy',o:'outcomes',own:'B·C',days:'3–6',files:'transform/normalize.py, rules.py, classify.py, finance.py',
+  does:['Normalize IDs, labels, statuses and whitespace','The @rule decorator registry produces one boolean mask per reason code','The 12-step precedence gives each line exactly one outcome','Finance for accepted lines uses int64 centimes and half-up rounding'],out:'accepted / cancelled / duplicate / rejected frames'},
+ {n:'Quality gate',t:'reconciliation',o:'report.json',own:'C',days:'5–6',files:'src/retail_bi/quality/',
+  does:['Critical checks: reconciliation identity, finance identity, FK resolution, reject rate ≤ 10 %','Warnings: reject rate > 2 %, cancel rate outside 1–10 %','Always writes the report; on a critical finding it raises CriticalQualityError and nothing is published'],
+  out:'data/rejected/<run_id>/quality_report.json + rejected_sales.parquet; data/processed/<run_id>/'},
+ {n:'Load & publish',t:'DuckDB',o:'snapshot',own:'C',days:'7–8',files:'src/retail_bi/warehouse/',
+  does:['WriterLock (O_EXCL, stale-PID reclaim) plus a Prefect concurrency limit of 1','Builds a new versioned DuckDB file holding dim_date, dim_product, dim_customer, dim_store, fact_sales and meta_run','Closes, reopens read-only and checks grain, PK/FK, totals and SUM(mad)×100 = SUM(cents)','Atomic os.replace of current.json, append to publications.jsonl, keep the last 3 snapshots'],
+  out:'warehouse/versions/atlas_<run_id>.duckdb + current.json'},
+ {n:'Analytics',t:'pure pandas',o:'Metric objects',own:'D',days:'2–4, 9',files:'src/retail_bi/analytics/',
+  does:['FilterSpec plus apply_filters: the only place where filtering happens','10 KPIs return a Metric; None is shown as N/A, so there is never a division by zero','OLAP: roll-up, drill-down Category → Product and Region → City → Store, City × Category pivot, rankings, low-margin analysis','Continuous months that distinguish a verified zero, missing data and a partial month'],out:'no Streamlit import, so the same functions run in tests'},
+ {n:'Dashboard',t:'Streamlit · Plotly',o:'5 pages',own:'D',days:'5–11',files:'dashboard/app.py, views/, components/',
+  does:['st.navigation with global sidebar filters, a reset button and a freshness banner','Pages: Executive, Products, Stores, Customers, Data quality & detail','Cache keyed by snapshot_id, so a new publish refreshes it immediately','CSV export of the filtered rows; public_mode hides names and identifiers'],out:'http://127.0.0.1:8501'}
+];
+const rail=document.getElementById('rail'), det=document.getElementById('detail');
+rail.insertAdjacentHTML('beforeend',stages.map((s,i)=>`<button class="st" type="button" id="st-${i}" aria-pressed="false"><b>${esc(s.n)}</b><i>${esc(s.t)}</i><em>${esc(s.o)}</em></button>`).join(''));
+const show=i=>{
+  const s=stages[i];
+  rail.querySelectorAll('.st').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+  const owners=s.own.split('·').map(k=>`<span><i class="dot" style="background:var(--${k})"></i>${esc(T[k])}</span>`).join('<br>');
+  det.innerHTML=`<div><h3>${esc(s.n)}</h3><ul>${s.does.map(d=>`<li>${esc(d)}</li>`).join('')}</ul></div>
+  <dl class="meta"><dt>Writes</dt><dd><code>${esc(s.out)}</code></dd><dt>Code</dt><dd><code>${esc(s.files)}</code></dd><dt>Owner</dt><dd>${owners}</dd><dt>Days</dt><dd>${esc(s.days)}</dd></dl>`;
+  try{localStorage.setItem('arbi-stage',i)}catch(e){}
+};
+rail.addEventListener('click',e=>{const b=e.target.closest('.st');if(b)show(+b.id.split('-')[1])});
+let start=4;try{const v=+localStorage.getItem('arbi-stage');if(v>=0&&v<stages.length&&localStorage.getItem('arbi-stage')!==null)start=v}catch(e){}
+show(start);
+
+const inv=[
+ ['Assignment brief','Advanced_Python_BI_Master_Project.pdf','ok','Source of truth: 11 pages, 20-point rubric'],
+ ['Teacher message','Description.txt','ok','Groups of 5, 15 days, ML as an optional extra'],
+ ['Design docs v2','docs/01 … 07 + README','ok','Upgraded today; 06 and 07 are new'],
+ ['Diagrams v2','docs/diagrams/*.puml (6)','ok','4 updated, 2 new: record lifecycle and classes'],
+ ['Original docs','docs/_archive/v1/','ok','Kept for reference'],
+ ['Code','src/, dashboard/, scripts/','no','Starts day 1'],
+ ['Generated data','data/source/…','no','Produced by the generator'],
+ ['Tests','tests/','no','Mini fixture on day 1'],
+ ['Git repository','.git','no','git init on day 1'],
+ ['Report, slides, contribution log','reports/','no','Days 13–14']];
+document.getElementById('inv').innerHTML=inv.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td><span class="chip ${r[2]}">${r[2]==='ok'?'Done':'To build'}</span></td><td>${esc(r[3])}</td></tr>`).join('');
+
+const ups=[
+ ['Parallel tracks','v1 was a sequential chain where the dashboard waited 9 days. In v2, frozen contracts plus a hand-checked mini fixture let all 5 people code from day 2.'],
+ ['Exact money','v1 left rounding "to be decided". v2 uses int64 centimes, basis-point discounts and half-up rounding: exact and vectorized.'],
+ ['Exact anomaly counts','13 anomaly types with fixed counts on disjoint rows, so the expected outcome of every line is known in advance.'],
+ ['Independent oracle','The generator computes expected counts and totals with Decimal; the vectorized pipeline must match to the centime.'],
+ ['Pointer-swap publish','A new DuckDB file per run plus an atomic current.json swap. This is Windows-safe, and a failed run is harmless.'],
+ ['Repeatable demos','A corrupt dataset shows a gate failure; --fail-first and --delay show retries and timeouts.'],
+ ['Verified zero vs missing','The S06 renovation month (August 2026) is a planted verified zero; months outside coverage are gaps.'],
+ ['Honest insights','Planted patterns are disclosed in the report, and every insight number comes from reports/insights.py.'],
+ ['Windows details','The tzdata package for Africa/Casablanca, deferred deletion of locked files, and a note that the schedule only runs while serve is running.']];
+document.getElementById('ups').innerHTML=ups.map(u=>`<div class="card"><h3>${esc(u[0])}</h3><p class="sm">${esc(u[1])}</p></div>`).join('');
+
+const prec=[['1','EXACT_DUPLICATE (removed)','+300'],['2','KEY_CONFLICT (all versions)','+100 → 200'],['3','MISSING_REQUIRED / INVALID_ID_FORMAT','–'],['4','MISSING_DATE · INVALID_DATE · OUT_OF_RANGE','150 · 50 · 30'],['5','INVALID_QUANTITY','200'],['6','INVALID_PRICE','50'],['7','INVALID_DISCOUNT','150'],['8','INVALID_STATUS','40'],['9','UNKNOWN_PRODUCT · CUSTOMER · STORE','100 · 100 · 50'],['10','ORDER_INCOHERENT (whole order)','40 orders'],['11','cancelled → reported','≈ 4 % of orders'],['12','accepted → fact_sales','rest']];
+document.getElementById('prec').innerHTML=prec.map(r=>`<tr><td>${r[0]}</td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('');
+
+const pages=[['Executive overview','8 KPI cards with change vs the prior period, a monthly revenue and profit trend, month/quarter/year roll-up, and month-on-month and year-on-year views for a chosen month'],['Product performance','Category revenue and profit, top 10 products, a quantity vs margin scatter, Category → Product drill-down, a low-margin table'],['Store performance','Revenue and margin by store city, Region → City → Store drill-down, a City × Category heatmap with totals'],['Customer analytics','Active customers, repeat rate, segment mix, top 20 customers, residence vs store city'],['Data quality & detail','Last ETL run and snapshot, reconciliation waterfall, rejects by reason, searchable rows, CSV export'],['Acceptance demo','Agadir + Furniture; the export reconciles to the cards. Change the dates, drill down, show an empty filter, run corrupt as a controlled failure']];
+document.getElementById('pages').innerHTML=pages.map(p=>`<div class="card"><h3>${esc(p[0])}</h3><p class="sm">${esc(p[1])}</p></div>`).join('');
+
+const kpis=[['Net revenue','Σ line net (half-up per line)','0 MAD if empty'],['Gross margin %','100 × profit / revenue','N/A if revenue = 0'],['Orders','distinct order_id','never a line count'],['AOV (filtered lines)','revenue / orders','N/A if no orders'],['Repeat rate %','customers with ≥ 2 orders / active','N/A if no customers'],['MoM growth %','vs previous calendar month','N/A if outside coverage or 0'],['Prior period','window of the same length just before','N/A before 2025-01-01']];
+document.getElementById('kpis').innerHTML=kpis.map(k=>`<tr><td><b>${esc(k[0])}</b></td><td>${esc(k[1])}</td><td>${esc(k[2])}</td></tr>`).join('');
+
+const G=[['Contracts, skeleton, fixture','E',1,1],['Generator + anomalies + oracle','A',2,6],['Stores API','A',3,3],['Extractors + raw snapshots','B',2,4],['Normalize + classify','B',4,6],['Money, rules, quality gate','C',2,6],['Warehouse build + publish','C',7,8],['KPI + OLAP package','D',2,4],['Dashboard pages','D',5,11],['Pipeline, CLI, Prefect, logs','E',4,8],['Reliability tests + benchmark','E',7,10],['Insights + README','A',9,11],['Freeze + demo rehearsal','E',12,12],['Report + slides','E',13,14],['Fresh clone + defense','E',15,15]];
+const cps={4:'CP1',8:'CP2',12:'CP3',15:'CP4'};
+let g='<div class="gr"><div class="hd lb" style="text-align:left">Workstream</div>'+Array.from({length:15},(_,i)=>`<div class="hd">${cps[i+1]?`<span class="cp">${i+1}</span>`:i+1}</div>`).join('')+'</div>';
+g+=G.map(r=>`<div class="gr"><div class="lb">${esc(r[0])}</div><div style="grid-column:${r[2]+1}/${r[3]+2}"><div class="bar" style="background:var(--${r[1]})" title="${esc(T[r[1]])}: days ${r[2]}–${r[3]}"></div></div></div>`).join('');
+document.getElementById('gantt').innerHTML=g;
+document.getElementById('glegend').innerHTML=Object.entries(T).map(([k,v])=>`<span><i class="dot" style="background:var(--${k})"></i>${k}: ${esc(v)}</span>`).join('')+'<span><span class="cp" style="padding:0 6px">n</span> checkpoint: CP1 4 sources extracted · CP2 dirty run matches the oracle · CP3 feature freeze · CP4 fresh-clone defense</span>';
+
+const tracks=[['A','Generator, API, data dictionary, anomaly manifest, oracle, insights script','reviews B'],['B','Extractors, raw snapshots, chunked CSV, normalize, classification integration','reviews C'],['C','money.py, finance, rule registry, quality gate, DuckDB build, checks, publish','reviews D'],['D','FilterSpec, KPIs, OLAP, time series, 5 Streamlit pages, acceptance demo','reviews E'],['E','Config, logging, errors, lock, Pipeline, CLI, Prefect, benchmark, README, report integration','reviews A']];
+document.getElementById('tracks').innerHTML=tracks.map(t=>`<div class="card" style="border-color:var(--${t[0]})"><h3>${t[0]}: ${esc(T[t[0]])}</h3><p class="sm">${esc(t[1])}</p><p class="sm mute">Cross-review: ${esc(t[2])}</p></div>`).join('');
+
+const stk=[['Runtime','Python 3.12 + venv + Git','src layout, StrEnum, tomllib'],['Data','pandas · NumPy · PyArrow','string ingestion, int64 finance, Parquet'],['Warehouse','DuckDB','one versioned file per run'],['Sources','openpyxl · sqlite3 · http.server · Requests','xlsx, SQLite, local API with Retry'],['UI','Streamlit ≥ 1.40 · Plotly','st.navigation and global filters'],['Orchestration','Prefect 3','flow.serve, cron 06:00 Africa/Casablanca'],['Testing','pytest · pytest-cov','unit, integration and reliability markers'],['Added','tzdata · ruff · mypy · tracemalloc/psutil','Windows timezone, lint, types, memory benchmark']];
+document.getElementById('stk').innerHTML=stk.map(s=>`<tr><td><b>${esc(s[0])}</b></td><td>${esc(s[1])}</td><td>${esc(s[2])}</td></tr>`).join('');
+
+const tst=[['Clean fixture','test_finance.py, test_clean_run.py','hand-computed centimes; matches the oracle'],['Duplicate / conflict','test_classify.py','1 duplicate removed; both conflicting versions quarantined'],['Invalid numeric / date','test_rules.py','correct reason code; none in the fact table'],['Unknown FK','test_classify.py','UNKNOWN_*; critical above the threshold'],['Cancellation','test_kpis.py','excluded from revenue and orders'],['Multi-line order','test_kpis.py','distinct orders; repeat rate correct'],['Empty / zero revenue','test_kpis.py','N/A, no ZeroDivisionError'],['Idempotent reload','test_idempotency.py','same fact_content_sha256'],['Failed validation','test_failed_run_preserves.py','current.json unchanged'],['KPI filter','test_kpi_filters.py, test_kpi_vs_duckdb.py','pandas = SQL = CSV export'],['Extra: dirty vs oracle','test_dirty_vs_oracle.py','every count and centime total'],['Extra: API retry / timeout','test_http_extractor.py','fail-first succeeds; delay raises an error'],['Extra: writer lock','test_lock.py','LockBusyError; stale lock reclaimed'],['Extra: determinism','test_generator_determinism.py','same seed gives the same hashes'],['Extra: geography','test_filters.py','city filter uses store_city']];
+document.getElementById('tst').innerHTML=tst.map(t=>`<tr><td><b>${esc(t[0])}</b></td><td><code>${esc(t[1])}</code></td><td>${esc(t[2])}</td></tr>`).join('');
+
+const rb=[['ETL & data quality',4,'quality report, quarantine, oracle test'],['Analytics & dashboard',4,'5 pages, KPI package, insights'],['Advanced Python design',3.5,'ABC, decorators, generators, context managers, benchmark'],['Warehouse & modeling',2.5,'star schema, pointer-swap publish, idempotency'],['Source ingestion',2,'4 sources, generator, metadata'],['Automation & testing',2,'Prefect, logs, pytest'],['Report, demo, contributions',2,'README, PDF, defense']];
+document.getElementById('rb').innerHTML=rb.map(r=>`<div><b style="text-align:left;display:block">${esc(r[0])}</b><span class="sm mute">${esc(r[2])}</span></div><div class="t"><div style="width:${r[1]/4*100}%"></div></div><b>${r[1]}</b>`).join('');
+
+document.getElementById('cp').addEventListener('click',async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText(document.getElementById('cmds').textContent);b.textContent='Copied'}catch(err){b.textContent='Select and copy manually'}
+  setTimeout(()=>{b.textContent='Copy commands'},1800);
+});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+@startuml
+title Atlas Retail BI - quality-gated ETL and publication
+autonumber
+actor Operator
+participant "Prefect flow" as Flow
+participant "Source extractors" as Extract
+database "Raw Parquet\n(run-scoped)" as Raw
+participant "Transform + validate" as Clean
+database "Processed Parquet\n+ quality report" as Processed
+participant "Writer lock" as Lock
+database "Staging DuckDB" as Stage
+database "Published snapshot" as Published
+participant "Snapshot manifest" as Manifest
+participant "Dashboard reader" as UI
+
+Operator -> Flow : start manual or scheduled run
+Flow -> Extract : extract CSV / XLSX / SQLite / local API
+Extract -> Raw : write immutable files + metadata
+Flow -> Clean : normalize, deduplicate, join, calculate
+Clean -> Processed : accepted, cancelled, rejects, reconciliation
+Clean -> Flow : validation findings
+alt Critical validation fails
+  Flow -> Flow : mark run failed and log reason
+  Flow -> Operator : report failure; current snapshot unchanged
+else Quality gate passes
+  Flow -> Lock : acquire single-writer lock
+  Lock --> Flow : lock acquired
+  Flow -> Stage : create versioned full-refresh database
+  Stage -> Stage : validate grain, keys, totals, FK integrity
+  alt Staging validation fails
+    Stage --> Flow : failure details
+    Flow -> Lock : release lock
+    Flow -> Operator : retain previous published version
+  else Stage valid
+    Stage --> Flow : snapshot ID + validation summary
+    Flow -> Manifest : atomically set current snapshot ID
+    Manifest --> Flow : published
+    Flow -> Lock : release lock
+    Flow -> Operator : success + counts + snapshot ID
+  end
+end
+UI -> Manifest : resolve current snapshot ID
+Manifest --> UI : stable version identifier
+UI -> Published : read-only connection to version
+Published --> UI : facts and dimensions
+UI -> UI : cache keyed by snapshot ID
+@enduml

@@ -1,0 +1,93 @@
+@startuml
+title Atlas Retail BI - DuckDB star schema (v2)
+hide methods
+hide stereotypes
+skinparam linetype ortho
+skinparam shadowing false
+
+entity "dim_date" as Date {
+  * date_id : INTEGER <<PK YYYYMMDD>>
+  --
+  date : DATE
+  year : SMALLINT
+  quarter : TINYINT
+  month : TINYINT
+  day : TINYINT
+  weekday : TINYINT (ISO 1=Mon)
+  .. extras ..
+  year_month : VARCHAR ('2026-03')
+  month_name : VARCHAR
+  weekday_name : VARCHAR
+  is_weekend : BOOLEAN
+}
+
+entity "dim_product" as Product {
+  * product_id : VARCHAR <<PK P001>>
+  --
+  product_name : VARCHAR
+  category : VARCHAR
+  unit_cost_mad : DECIMAL(12,2)
+  unit_cost_cents : BIGINT
+}
+
+entity "dim_customer" as Customer {
+  * customer_id : VARCHAR <<PK C0001>>
+  --
+  customer_name : VARCHAR (synthetic)
+  segment : VARCHAR
+  city : VARCHAR (residence)
+}
+
+entity "dim_store" as Store {
+  * store_id : VARCHAR <<PK S01>>
+  --
+  store_name : VARCHAR
+  city : VARCHAR (branch location)
+  region : VARCHAR
+}
+
+entity "fact_sales" as Fact {
+  * line_id : VARCHAR <<PK>>
+  --
+  order_id : VARCHAR
+  date_id : INTEGER <<FK>>
+  product_id : VARCHAR <<FK>>
+  customer_id : VARCHAR <<FK>>
+  store_id : VARCHAR <<FK>>
+  quantity : INTEGER
+  unit_price_mad : DECIMAL(12,2)
+  discount_rate : DECIMAL(4,2)
+  unit_cost_mad : DECIMAL(12,2)
+  net_revenue : DECIMAL(18,2)
+  cost : DECIMAL(18,2)
+  gross_profit : DECIMAL(18,2)
+  .. exact source of truth ..
+  unit_price_cents : BIGINT
+  unit_cost_cents : BIGINT
+  net_revenue_cents : BIGINT
+  cost_cents : BIGINT
+  gross_profit_cents : BIGINT
+  run_id : VARCHAR
+}
+
+entity "meta_run" as Meta {
+  * run_id : VARCHAR
+  --
+  dataset : VARCHAR
+  created_at : TIMESTAMP
+  raw_lines, accepted, cancelled,
+  duplicate_removed, rejected : INTEGER
+  net_revenue_cents : BIGINT
+}
+
+Date ||--o{ Fact
+Product ||--o{ Fact
+Customer ||--o{ Fact
+Store ||--o{ Fact
+
+note bottom of Fact
+Grain: one ACCEPTED completed order line.
+net_c = (q * price_c * (10000 - disc_bp) + 5000) // 10000
+cost_c = q * unit_cost_c ; profit_c = net_c - cost_c
+end note
+@enduml

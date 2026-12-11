@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local config and secrets
+config/config.toml
+.streamlit/secrets.toml
+.env
+
+# Generated data and outputs (reproducible from the generator)
+data/**
+!data/**/
+!data/**/.gitkeep
+warehouse/**
+!warehouse/.gitkeep
+logs/**
+!logs/.gitkeep
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

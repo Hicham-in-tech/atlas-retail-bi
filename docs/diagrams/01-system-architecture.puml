@@ -1,0 +1,74 @@
+@startuml
+title Atlas Retail BI - system architecture (v2)
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Retail executive" as Exec
+actor "Team / evaluator" as Team
+
+package "Source layer (generated, seed 2026)" {
+  component "datagen\nclean | dirty | corrupt" as Gen
+  file "sales.csv" as CSV
+  file "products.xlsx" as XLSX
+  database "customers.sqlite" as SQLITE
+  component "serve_api.py\nGET /api/v1/stores" as API
+  file "expected_outcomes.json\nanomaly_manifest.json" as Oracle
+}
+
+package "Pipeline core (pure Python, retail_bi)" {
+  component "Extractors (Strategy)\nCsv[chunked] | Excel | Sqlite | Http[timeout+Retry]" as EX
+  database "data/raw/<run_id>/\nimmutable Parquet (strings)" as RAW
+  component "Transform\nnormalize -> @rule masks -> classify\n-> int64 centime finance" as TR
+  component "Quality gate\nreconciliation | finance | FK | thresholds" as QG
+  folder "data/processed/<run_id>/\ndata/rejected/<run_id>/\nquality_report.json" as PROC
+  component "Warehouse load\n[WriterLock] build -> check -> publish" as LD
+  database "warehouse/versions/\natlas_<run_id>.duckdb\n(star schema)" as DW
+  file "current.json\npublications.jsonl" as MAN
+}
+
+package "Consumption" {
+  component "analytics\nFilterSpec | kpis | olap | timeseries" as AN
+  component "Streamlit + Plotly\n5 pages, cache by snapshot_id" as UI
+}
+
+package "Operations" {
+  component "CLI: retail-bi run/status" as CLI
+  component "Prefect 3 flow\n4 tasks, daily 06:00 Africa/Casablanca" as PF
+  file "logs/runs.jsonl\n(JSON lines)" as LOG
+}
+
+Gen --> CSV
+Gen --> XLSX
+Gen --> SQLITE
+Gen --> API : stores.json
+Gen --> Oracle
+CSV --> EX
+XLSX --> EX
+SQLITE --> EX
+API --> EX : Requests
+EX --> RAW
+RAW --> TR
+TR --> QG
+QG --> PROC : passed or failed report
+PROC --> LD : only if passed
+LD --> DW
+LD --> MAN : atomic os.replace
+MAN --> AN : resolve snapshot
+DW --> AN : read-only
+AN --> UI
+Exec --> UI : filters, drill, export
+CLI ..> EX : runs Pipeline
+PF ..> EX : runs same Pipeline
+PF --> LOG
+CLI --> LOG
+Team --> Gen
+Team --> PF
+Oracle ..> QG : tests compare\nto the centime
+
+note bottom of MAN
+A failed run never touches current.json.
+The last 3 snapshots are kept for rollback.
+end note
+@enduml

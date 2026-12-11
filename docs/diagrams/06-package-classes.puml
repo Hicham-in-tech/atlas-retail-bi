@@ -1,0 +1,117 @@
+@startuml
+title Atlas Retail BI - key classes, protocols and exceptions (v2)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+package config {
+  class AppConfig <<dataclass frozen>> {
+    project: ProjectConfig
+    paths: PathsConfig
+    api: HttpConfig
+    quality: QualityConfig
+    warehouse: WarehouseConfig
+    + load(path) : AppConfig
+  }
+}
+
+package extract {
+  abstract class Extractor <<ABC>> {
+    + name : str
+    + required_columns : frozenset[str]
+    + extract(ctx: RunContext) : ExtractResult  <<template>>
+    # {abstract} _read(ctx) : DataFrame
+    # _check_schema(df)
+  }
+  class CsvExtractor {
+    + iter_chunks(size) : Iterator[DataFrame]
+  }
+  class ExcelExtractor
+  class SqliteExtractor
+  class HttpExtractor {
+    - session : requests.Session
+  }
+  class ExtractResult <<dataclass>> {
+    source; row_count; path; extracted_at; sha256
+  }
+  Extractor <|-- CsvExtractor
+  Extractor <|-- ExcelExtractor
+  Extractor <|-- SqliteExtractor
+  Extractor <|-- HttpExtractor
+  Extractor ..> ExtractResult
+}
+
+package pipeline {
+  interface Stage <<Protocol>> {
+    + run(ctx, upstream) : StageResult
+  }
+  class Pipeline {
+    - stages : list[Stage]
+    + run(ctx) : RunResult
+  }
+  class RunContext <<dataclass>> {
+    run_id; config; started_at; logger
+  }
+  class RunResult <<dataclass>> {
+    status; counts; snapshot_id; durations; error
+  }
+  Pipeline o-- "4" Stage
+  Pipeline ..> RunResult
+}
+
+package transform {
+  class "rules registry" as Rules {
+    RULES : dict[ReasonCode, RuleFn]
+    @rule(code, order)
+  }
+  enum ReasonCode <<StrEnum>> {
+    EXACT_DUPLICATE
+    KEY_CONFLICT
+    INVALID_QUANTITY
+    UNKNOWN_PRODUCT
+    ORDER_INCOHERENT
+    ...
+  }
+  Rules ..> ReasonCode
+}
+
+package warehouse {
+  class WriterLock <<context manager>>
+  class WarehouseReader <<context manager>> {
+    + snapshot_id : str
+    + sales_view() : DataFrame
+  }
+}
+
+package analytics {
+  class FilterSpec <<dataclass frozen>> {
+    date_from; date_to; store_cities; categories; segments
+  }
+  class Metric <<dataclass>> {
+    value : Decimal|int|None
+    unit; numerator; denominator
+  }
+}
+
+package errors {
+  class RetailBIError <<Exception>>
+  class ExtractionError
+  class SourceMissingError
+  class SourceSchemaError
+  class TransientSourceError
+  class ValidationError
+  class CriticalQualityError
+  class PublicationError
+  class LockBusyError
+  RetailBIError <|-- ExtractionError
+  ExtractionError <|-- SourceMissingError
+  ExtractionError <|-- SourceSchemaError
+  ExtractionError <|-- TransientSourceError
+  RetailBIError <|-- ValidationError
+  ValidationError <|-- CriticalQualityError
+  RetailBIError <|-- PublicationError
+  PublicationError <|-- LockBusyError
+}
+
+Pipeline ..> AppConfig
+@enduml
