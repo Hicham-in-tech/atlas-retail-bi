@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import components.theme  # noqa: F401  (registers the "atlas" Plotly template)
 import pandas as pd
 import streamlit as st
+from components import ui
 from components.context import PageContext
 from views import customers, overview, products, quality, stores
 
@@ -23,6 +24,7 @@ from retail_bi.demo import build_mini_sales_view
 from retail_bi.warehouse.reader import WarehouseReader, read_manifest
 
 st.set_page_config(page_title="Atlas Retail BI", layout="wide")
+ui.inject_css()
 
 FILTER_KEYS = ("f_dates", "f_cities", "f_categories", "f_segments")
 
@@ -49,15 +51,54 @@ def current_snapshot_id() -> str:
 
 
 def reset_filters() -> None:
-    for key in FILTER_KEYS:
+    for key in (*FILTER_KEYS, "f_preset"):
         st.session_state.pop(key, None)
+
+
+PRESETS = ("Tout l'historique", "12 derniers mois", "3 derniers mois", "Année 2026", "Année 2025")
+
+
+def preset_range(name: str, lo: date, hi: date) -> tuple[date, date]:
+    """Quick period shortcuts, always clipped to the data range."""
+    if name == "12 derniers mois":
+        start = hi - timedelta(days=364)
+    elif name == "3 derniers mois":
+        start = hi - timedelta(days=90)
+    elif name.startswith("Année"):
+        year = int(name[-4:])
+        return max(lo, date(year, 1, 1)), min(hi, date(year, 12, 31))
+    else:
+        start = lo
+    return max(lo, start), hi
+
+
+def sidebar_freshness() -> None:
+    """Bottom of the sidebar: when the data was published and how the last quality gate went."""
+    manifest = read_manifest(warehouse_dir())
+    st.divider()
+    st.caption("Fraîcheur des données")
+    if manifest is None:
+        st.caption("⚠ Aucune publication : données de démonstration")
+        return
+    published = datetime.fromisoformat(str(manifest["published_at"])).astimezone()
+    warnings = len(manifest.get("warnings", []))
+    st.caption(f"✓ Mis à jour le {published:%d/%m/%Y à %H:%M}")
+    st.caption(("⚠ " + f"{warnings} avertissement(s) qualité") if warnings else "✓ Contrôles qualité réussis")
+    rec = manifest.get("reconciliation", {})
+    if rec:
+        st.caption(f"{rec['accepted']:,} lignes acceptées sur {rec['raw_lines']:,}".replace(",", " "))
 
 
 def sidebar_filters(view: pd.DataFrame) -> FilterSpec:
     lo: date = view["date"].min().date() if len(view) else date(2025, 1, 1)
     hi: date = view["date"].max().date() if len(view) else date(2026, 11, 30)
+
+    def use_preset() -> None:
+        st.session_state["f_dates"] = preset_range(st.session_state["f_preset"], lo, hi)
+
     with st.sidebar:
         st.header("Filtres")
+        st.selectbox("Raccourci de période", PRESETS, key="f_preset", on_change=use_preset)
         picked = st.date_input("Période", value=(lo, hi), min_value=lo, max_value=hi,
                                key="f_dates", format="DD/MM/YYYY")
         cities = st.multiselect("Ville du magasin", sorted(view["store_city"].dropna().unique()),
@@ -66,7 +107,8 @@ def sidebar_filters(view: pd.DataFrame) -> FilterSpec:
                               key="f_categories")
         segs = st.multiselect("Segment client", sorted(view["segment"].dropna().unique()),
                               key="f_segments")
-        st.button("Réinitialiser les filtres", on_click=reset_filters, use_container_width=True)
+        st.button("Réinitialiser les filtres", on_click=reset_filters, width="stretch")
+        sidebar_freshness()
     start, end = (picked if isinstance(picked, tuple) and len(picked) == 2 else (lo, hi))
     return FilterSpec(start, end, frozenset(cities), frozenset(cats), frozenset(segs))
 
@@ -79,7 +121,7 @@ def main() -> None:
 
     if ctx.is_demo:
         st.warning("Données de démonstration (mini-fixture) – l'entrepôt n'est pas encore publié.")
-    st.caption(f"Période : {spec.describe()} · Snapshot : {snapshot_id}")
+    st.caption(f"Snapshot : {snapshot_id}")
 
     def page(render: Callable[[PageContext], None]) -> Callable[[], None]:
         return lambda: render(ctx)

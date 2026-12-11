@@ -27,6 +27,7 @@ CATEGORY_COLORS: dict[str, str] = {
     "Clothing": "#00b894",  # aqua
     "Accessories": "#f2a600",  # yellow
 }
+CAT_ELECTRONICS, CAT_FURNITURE, CAT_CLOTHING, CAT_ACCESSORIES = CATEGORY_COLORS.values()
 CATEGORY_ORDER = list(CATEGORY_COLORS)
 #: Secondary encoding for scatter plots (4 hues cannot pass all-pairs CVD checks alone).
 CATEGORY_SYMBOLS: dict[str, str] = {
@@ -51,7 +52,7 @@ STATUS = {"good": "#0aac23", "warning": "#fbb315", "serious": "#f18a59", "critic
 DELTA_UP_TEXT = "#006c10"
 
 # --- waterfall (reconciliation) ------------------------------------------------------------------
-WATERFALL = {"total": "#257de0", "decrease": "#9c9c9c", "result": "#1757ac"}
+WATERFALL = {"total": "#257de0", "decrease": "#8c8c8c", "result": "#1757ac"}
 
 
 def _template() -> go.layout.Template:

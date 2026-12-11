@@ -20,8 +20,8 @@ def test_default_page_renders_kpis(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     at = AppTest.from_file(str(DASHBOARD / "app.py"), default_timeout=60).run()
     assert not at.exception, [e.value for e in at.exception]
     labels = [m.label for m in at.metric]
-    assert "Net revenue" in labels and len(labels) == 8
-    assert next(m.value for m in at.metric if m.label == "Net revenue").startswith("8784.60")
+    assert "Chiffre d'affaires net" in labels and len(labels) == 8
+    assert next(m.value for m in at.metric if m.label == "Chiffre d'affaires net") == "8,8 k MAD"  # 8 784,60 MAD
 
 
 def test_dashboard_reads_the_published_warehouse(

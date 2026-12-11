@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Retail BI, visite de l'application</title>
+<meta name="claude:search" content="Interactive prototype of a retail business-intelligence dashboard in French, built from real pipeline output: executive overview, products, stores, customers and data quality pages with live filters, KPI cards, charts and a how-it-works tour. Looks like a Streamlit or Power BI style analytics app with a left filter sidebar. Also known as a BI dashboard demo or app tour.">
+<style>
+/* Design: light BI workspace (docs/08-design-system). Layout: filter sidebar + page area with tabs. */
+:root{
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --accent:#257de0; --accent2:#1757ac; --accent-soft:#e8f1fc;
+  --electronics:#257de0; --furniture:#f47230; --clothing:#00b894; --accessories:#f2a600;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --up:#006c10; --down:#b42324;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 var(--font);font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100%}
+aside{background:var(--surface);border-right:1px solid var(--border);padding:18px 16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:15px}
+aside h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:6px 0 0;font-weight:600}
+label.f{display:grid;gap:5px;font-size:13px;color:var(--ink2)}
+select{width:100%;padding:8px 10px;border:1px solid var(--axis);border-radius:8px;background:var(--surface)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--axis);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:9px 12px;cursor:pointer;font-weight:600}
+.btn.ghost{background:var(--surface);color:var(--accent2)}
+.btn.small{padding:5px 10px;font-size:13px;font-weight:500}
+.fresh{margin-top:auto;border-top:1px solid var(--border);padding-top:12px;font-size:12.5px;color:var(--ink2);display:grid;gap:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px}
+main{padding:18px 28px 40px;min-width:0}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto}
+nav.tabs a{padding:10px 14px;text-decoration:none;color:var(--ink2);border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav.tabs a[aria-current="page"]{color:var(--accent2);border-bottom-color:var(--accent);font-weight:600}
+nav.tabs a:hover{color:var(--ink)}
+.owner{font-size:11.5px;color:var(--ink2);margin-left:6px;font-weight:400}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+h2.sec{font-size:18px;font-weight:600;margin:26px 0 10px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;background:var(--surface);border:1px solid var(--border);color:var(--ink2);margin:0 6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .l{font-size:13px;color:var(--ink2)}
+.kpi .v{font-size:26px;font-weight:700;margin:2px 0;letter-spacing:-.01em}
+.kpi .d{font-size:12.5px;font-weight:600}
+.d.up{color:var(--up)}.d.down{color:var(--down)}.d.na{color:var(--ink2);font-weight:400}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.grid21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.insight{border-left:3px solid var(--accent);background:var(--surface);padding:9px 14px;border-radius:0 10px 10px 0;margin:6px 0;font-size:14.5px}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:6px 12px;cursor:pointer;font-size:13.5px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.controls{display:flex;gap:10px;align-items:center;margin:14px 0 8px;flex-wrap:wrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin-bottom:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--font);fill:var(--ink2);font-size:11.5px}
+svg .t{fill:var(--ink)} svg .tb{fill:var(--ink);font-weight:600}
+.grid-line{stroke:var(--grid)}.axis-line{stroke:var(--axis)}
+.hit{cursor:default}.hit:hover{opacity:.82}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{font-weight:600;color:var(--ink2);font-size:12.5px;background:var(--surface);position:sticky;top:0}
+th button{border:0;background:none;cursor:pointer;font-weight:600;color:inherit;font-size:12.5px;padding:0}
+.scroll{overflow-x:auto;max-height:420px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.good{background:#e3f6e6;color:#08730f}.pill.warn{background:#fff3d1;color:#7a5200}.pill.crit{background:#fde4e4;color:#9b1f20}.pill.info{background:var(--accent-soft);color:var(--accent2)}
+.empty{background:var(--accent-soft);color:var(--accent2);padding:14px 16px;border-radius:10px;margin:16px 0}
+.note{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
+details.feat{margin-top:26px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+details.feat summary{cursor:pointer;font-weight:600}
+details.feat ul{margin:10px 0 2px;padding-left:20px;display:grid;gap:5px}
+details.feat li span.tag{font-size:11px;padding:0 7px;border-radius:999px;margin-left:6px;font-weight:600}
+.tag.now{background:#e3f6e6;color:#08730f}.tag.next{background:#fff3d1;color:#7a5200}.tag.idea{background:var(--accent-soft);color:var(--accent2)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.12);z-index:9;display:none;max-width:260px}
+#tip b{display:block;margin-bottom:3px}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--ink);color:#fff;border-radius:8px;padding:9px 14px;font-size:13.5px;display:none;z-index:10}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:8px 0}
+.step{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative}
+.step .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;margin-bottom:6px}
+.step h3{margin:0 0 4px;font-size:14px}.step p{margin:0;font-size:12.5px;color:var(--ink2)}
+.step .big{font-size:18px;font-weight:700;color:var(--ink);margin-top:6px}
+.scen button{margin-right:6px}
+.scenario{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:10px}
+.who{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.who div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px}
+.who b{display:block;font-size:14px}
+@media (max-width:1100px){.kpis,.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}.grid21,.grid2{grid-template-columns:1fr}main{padding:14px 16px 32px}.fresh{margin-top:0}}
+@media (max-width:480px){.kpis,.grid3,.flow,.who{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.kpi,.card,.step{transition:box-shadow .15s}.kpi:hover,.card:hover{box-shadow:0 2px 10px rgba(0,0,0,.06)}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside aria-label="Filtres globaux">
+    <div class="brand"><span class="logo" aria-hidden="true">A</span>Atlas Retail BI</div>
+    <h2>Filtres globaux</h2>
+    <label class="f" for="preset">Raccourci de période
+      <select id="preset"></select></label>
+    <div class="row2">
+      <label class="f" for="m0">Du<select id="m0"></select></label>
+      <label class="f" for="m1">Au<select id="m1"></select></label>
+    </div>
+    <div><div class="note" style="margin:0 0 6px">Ville du magasin</div><div class="chips" id="f-city"></div></div>
+    <div><div class="note" style="margin:0 0 6px">Catégorie</div><div class="chips" id="f-cat"></div></div>
+    <div><div class="note" style="margin:0 0 6px">Segment client</div><div class="chips" id="f-seg"></div></div>
+    <button class="btn" id="reset" type="button">Réinitialiser les filtres</button>
+    <div class="fresh" id="fresh"></div>
+  </aside>
+  <main>
+    <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+    <div id="page"></div>
+  </main>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status"></div>
+<script>
+const D = /*__DATA__*/null;
+(function(){
+"use strict";
+/* ---------- formats (French) ---------- */
+const nf0=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0});
+const nf1=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const nf2=new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fix=s=>s.replace(/-/g,'−');
+const money=c=>c==null?'N/A':fix(nf2.format(c/100))+' MAD';
+const compact=c=>{if(c==null)return'N/A';const v=c/100,a=Math.abs(v);return fix(a>=1e6?nf2.format(v/1e6)+' M MAD':a>=1e3?nf1.format(v/1e3)+' k MAD':nf2.format(v)+' MAD')};
+const pct=(v,signed)=>v==null?'N/A':fix((signed&&v>0?'+':'')+nf1.format(v))+' %';
+const int=v=>v==null?'N/A':fix(nf0.format(v));
+const axisNum=v=>{const a=Math.abs(v);return a>=1e6?nf1.format(v/1e6).replace(',0','')+' M':a>=1e3?nf0.format(v/1e3)+' k':nf0.format(v)};
+const monthLabel=(m,long)=>{const [y,mm]=m.split('-').map(Number);return new Intl.DateTimeFormat('fr-FR',long?{month:'long',year:'numeric'}:{month:'short',year:'2-digit'}).format(new Date(y,mm-1,1))};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CAT_COL={Electronics:'#257de0',Furniture:'#f47230',Clothing:'#00b894',Accessories:'#f2a600'};
+const CAT_FR={Electronics:'Électronique',Furniture:'Mobilier',Clothing:'Vêtements',Accessories:'Accessoires'};
+const SEQ=["#cce3fd","#9dc8f7","#6aabf1","#338ced","#2370cd","#1757ac","#0e3d7e"];
+const SYMBOL={Electronics:'circle',Furniture:'square',Clothing:'diamond',Accessories:'triangle'};
+const cities=[...new Set(D.stores.map(s=>s[1]))].sort();
+const M=D.months, NM=M.length;
+
+/* ---------- state ---------- */
+const S={page:'parcours',m0:Math.max(0,M.findIndex(m=>m.startsWith('2026'))),m1:NM-1,cities:new Set(),cats:new Set(),segs:new Set(),measure:'rev',sortKey:'rev',sortDir:-1,scenario:'dirty'};
+const PRESETS=['Tout l\'historique','12 derniers mois','3 derniers mois','Année 2026','Année 2025'];
+function presetRange(p){const last=NM-1;if(p===PRESETS[1])return[Math.max(0,last-11),last];if(p===PRESETS[2])return[Math.max(0,last-2),last];
+  if(p.startsWith('Année')){const y=p.slice(-4);const a=M.findIndex(m=>m.startsWith(y)),b=M.length-1-[...M].reverse().findIndex(m=>m.startsWith(y));return[a,b]}return[0,last]}
+
+/* ---------- data access ---------- */
+const catMask=()=>S.cats.size?[...S.cats].reduce((a,c)=>a|(1<<D.categories.indexOf(c)),0):15;
+const cityOk=s=>!S.cities.size||S.cities.has(D.stores[s][1]);
+const catOk=c=>!S.cats.size||S.cats.has(D.categories[c]);
+const segOk=g=>!S.segs.size||S.segs.has(D.segments[g]);
+const cubeRows=(a,b)=>D.cube.filter(r=>r[0]>=a&&r[0]<=b&&cityOk(r[1])&&catOk(r[2])&&segOk(r[3]));
+const orderRows=(a,b)=>{const mk=catMask();return D.orders.filter(o=>o[0]>=a&&o[0]<=b&&cityOk(o[1])&&segOk(o[2])&&(o[3]&mk))};
+function kpis(a,b){
+  const cr=cubeRows(a,b),orr=orderRows(a,b);let rev=0,profit=0,units=0;
+  for(const r of cr){rev+=r[4];profit+=r[5];units+=r[6]}
+  const per=new Map();for(const o of orr)per.set(o[4],(per.get(o[4])||0)+1);
+  let rep=0;per.forEach(n=>{if(n>=2)rep++});
+  return{rev,profit,units,orders:orr.length,margin:rev>0?profit*100/rev:null,aov:orr.length?rev/orr.length:null,cust:per.size,repeat:per.size?rep*100/per.size:null,empty:cr.length===0};
+}
+function priorKpis(){const len=S.m1-S.m0+1,a=S.m0-len;if(a<0)return null;const k=kpis(a,S.m0-1);return k.empty?null:k}
+function delta(now,before){if(now==null||before==null||before===0)return null;return(now-before)*100/before}
+function sumBy(rows,idx,valIdx){const m=new Map();for(const r of rows)m.set(r[idx],(m.get(r[idx])||0)+r[valIdx]);return m}
+const measIdx=()=>S.measure==='rev'?4:5;
+const measLabel=()=>S.measure==='rev'?"Chiffre d'affaires net":'Marge brute';
+function monthSeries(){ // continuous months with the other filters (month range ignored, needed for MoM)
+  const rows=cubeRows(0,NM-1),byM=new Array(NM).fill(0),prof=new Array(NM).fill(0);
+  for(const r of rows){byM[r[0]]+=r[4];prof[r[0]]+=r[5]}return{rev:byM,profit:prof};
+}
+
+/* ---------- svg helpers ---------- */
+function niceStep(max,n){const raw=max/n,p=Math.pow(10,Math.floor(Math.log10(raw||1))),f=raw/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+function yTicks(max){const st=niceStep(max,4),t=[];for(let v=0;v<=max+st*.001;v+=st)t.push(v);if(t[t.length-1]<max)t.push(t[t.length-1]+st);return t}
+const tip=h=>` data-tip="${esc(h)}"`;
+function stacked(){
+  const W=720,H=300,L=52,R=8,T=10,B=34,idx=measIdx();
+  const rows=cubeRows(S.m0,S.m1),n=S.m1-S.m0+1,byMC=new Map();
+  for(const r of rows){const k=r[0]*4+r[2];byMC.set(k,(byMC.get(k)||0)+r[idx])}
+  const totals=[];let max=0;
+  for(let i=0;i<n;i++){let t=0;for(let c=0;c<4;c++)t+=byMC.get((S.m0+i)*4+c)||0;totals.push(t);max=Math.max(max,t)}
+  const ticks=yTicks(max/100||1),top=ticks[ticks.length-1]*100,bw=(W-L-R)/n,x=i=>L+i*bw,y=v=>T+(H-T-B)*(1-v/top);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${measLabel()} par mois et par catégorie">`;
+  for(const t of ticks)s+=`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t*100)}" y2="${y(t*100)}"/><text x="${L-6}" y="${y(t*100)+4}" text-anchor="end">${axisNum(t)}</text>`;
+  const every=Math.ceil(n/9);
+  for(let i=0;i<n;i++){
+    let acc=0,tipHtml=`<b>${monthLabel(M[S.m0+i],true)}</b>`;
+    for(let c=0;c<4;c++){const v=byMC.get((S.m0+i)*4+c)||0;
+      if(v>0){s+=`<rect class="hit" x="${x(i)+bw*.12}" width="${bw*.76}" y="${y(acc+v)}" height="${Math.max(0,y(acc)-y(acc+v))}" fill="${CAT_COL[D.categories[c]]}" stroke="#fff" stroke-width="1"${tip('')}></rect>`}
+      acc+=v;tipHtml+=`<span style="color:${CAT_COL[D.categories[c]]}">&#9632;</span> ${CAT_FR[D.categories[c]]} : ${compact(v)}<br>`}
+    tipHtml+=`<b style="margin-top:4px">Total : ${compact(totals[i])}</b>`;
+    s=s.replace(/data-tip=""/g,`data-tip="${esc(tipHtml)}"`);
+    if(i%every===0)s+=`<text x="${x(i)+bw/2}" y="${H-12}" text-anchor="middle">${monthLabel(M[S.m0+i])}</text>`;
+  }
+  s+=`<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
+  return s;
+}
+function hbars(items,opts={}){ // items [{label,value,color,tipExtra}]
+  const lw=opts.lw||130,rw=opts.rw||110,rh=34,W=opts.W||420,H=items.length*rh+4,tot=items.reduce((a,b)=>a+b.value,0)||1,max=Math.max(...items.map(i=>i.value),1);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria||'Classement')}">`;
+  items.forEach((it,i)=>{const w=(W-lw-rw)*(it.value/max),yy=i*rh+4;
+    s+=`<text x="${lw-8}" y="${yy+rh/2+1}" text-anchor="end" class="t">${esc(it.label)}</text>`;
+    s+=`<rect class="hit" x="${lw}" y="${yy+5}" width="${Math.max(1,w)}" height="${rh-12}" rx="3" fill="${it.color||'var(--accent)'}"${tip(`<b>${esc(it.label)}</b>${opts.fmt?opts.fmt(it.value):compact(it.value)}<br>${pct(it.value*100/tot)} du total`)}></rect>`;
+    s+=`<text x="${lw+w+6}" y="${yy+rh/2+1}" class="tb">${opts.fmt?opts.fmt(it.value):compact(it.value)} <tspan style="font-weight:400;fill:var(--ink2)">(${pct(it.value*100/tot)})</tspan></text>`});
+  return s+'</svg>';
+}
+function momChart(){
+  const W=1000,H=230,L=44,R=8,T=14,B=30,sr=monthSeries().rev,vals=[];
+  for(let i=S.m0;i<=S.m1;i++)vals.push({m:M[i],v:i>0&&sr[i-1]>0?(sr[i]-sr[i-1])*100/sr[i-1]:null});
+  const ext=Math.max(10,...vals.map(v=>Math.abs(v.v||0))),top=Math.ceil(ext/10)*10,n=vals.length,bw=(W-L-R)/n,y=v=>T+(H-T-B)*(1-(v+top)/(2*top));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Croissance mensuelle du chiffre d'affaires">`;
+  for(let t=-top;t<=top;t+=top/2)s+=`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${fix(nf0.format(t))} %</text>`;
+  const every=Math.ceil(n/9);
+  vals.forEach((o,i)=>{const x=L+i*bw+bw*.15;
+    if(o.v==null)s+=`<text x="${x+bw*.35}" y="${y(0)-4}" text-anchor="middle" style="font-size:10px">N/A</text>`;
+    else s+=`<rect class="hit" x="${x}" width="${bw*.7}" y="${Math.min(y(0),y(o.v))}" height="${Math.abs(y(o.v)-y(0))}" fill="${o.v>=0?'#1757ac':'#dc3c3d'}"${tip(`<b>${monthLabel(o.m,true)}</b>${pct(o.v,true)} vs mois précédent`)}></rect>`;
+    if(i%every===0)s+=`<text x="${x+bw*.35}" y="${H-10}" text-anchor="middle">${monthLabel(o.m)}</text>`});
+  return s+`<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
+}
+function spark(vals){const W=110,H=26,max=Math.max(...vals,1),pts=vals.map((v,i)=>`${(i*(W-4)/Math.max(1,vals.length-1))+2},${H-3-(H-6)*v/max}`);
+  const last=pts[pts.length-1].split(',');return`<svg viewBox="0 0 ${W} ${H}" style="width:110px;display:inline-block"><polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3" fill="var(--accent2)"/></svg>`}
+function scatter(items){
+  const W=720,H=340,L=56,R=16,T=14,B=40,xmax=Math.max(...items.map(i=>i.x))*1.08,ymin=Math.min(0,...items.map(i=>i.y));
+  const ymax=yTicks(Math.max(...items.map(i=>i.y))*1.05).pop();
+  const x=v=>L+(W-L-R)*v/xmax,y=v=>T+(H-T-B)*(1-(v-ymin)/(ymax-ymin));
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Marge en pourcentage selon le chiffre d'affaires par produit">`;
+  for(const t of yTicks(ymax))s+=`<line class="grid-line" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${nf0.format(t)} %</text>`;
+  for(const t of yTicks(xmax/100).filter(v=>v*100<=xmax))s+=`<text x="${x(t*100)}" y="${H-20}" text-anchor="middle">${axisNum(t)}</text>`;
+  s+=`<text x="${(L+W)/2}" y="${H-4}" text-anchor="middle">Chiffre d'affaires net (MAD)</text><text x="4" y="10" style="font-size:11px">Marge (%)</text>`;
+  for(const it of items){const cx=x(it.x),cy=y(it.y),col=CAT_COL[it.cat],tp=tip(`<b>${esc(it.label)}</b>${CAT_FR[it.cat]}<br>CA : ${compact(it.x)}<br>Marge : ${pct(it.y)}`);
+    const sym=SYMBOL[it.cat];
+    s+=sym==='circle'?`<circle class="hit" cx="${cx}" cy="${cy}" r="6" fill="${col}" stroke="#fff" stroke-width="2"${tp}></circle>`
+     :sym==='square'?`<rect class="hit" x="${cx-5.5}" y="${cy-5.5}" width="11" height="11" fill="${col}" stroke="#fff" stroke-width="2"${tp}></rect>`
+     :sym==='diamond'?`<polygon class="hit" points="${cx},${cy-8} ${cx+8},${cy} ${cx},${cy+8} ${cx-8},${cy}" fill="${col}" stroke="#fff" stroke-width="2"${tp}></polygon>`
+     :`<polygon class="hit" points="${cx},${cy-8} ${cx+7.5},${cy+6} ${cx-7.5},${cy+6}" fill="${col}" stroke="#fff" stroke-width="2"${tp}></polygon>`}
+  return s+'</svg>';
+}
+function waterfall(r){
+  const W=520,H=300,L=10,R=10,T=24,B=48,steps=[['Lignes brutes',r.raw_lines,0,r.raw_lines,'#257de0'],['Doublons exacts',r.duplicate_removed,r.raw_lines-r.duplicate_removed,r.raw_lines,'#8c8c8c'],
+    ['Annulées',r.cancelled,r.raw_lines-r.duplicate_removed-r.cancelled,r.raw_lines-r.duplicate_removed,'#8c8c8c'],['Rejetées',r.rejected,r.accepted,r.accepted+r.rejected,'#8c8c8c'],['Acceptées',r.accepted,0,r.accepted,'#1757ac']];
+  const bw=(W-L-R)/steps.length,y=v=>T+(H-T-B)*(1-v/r.raw_lines);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Réconciliation des lignes brutes vers les lignes acceptées">`;
+  steps.forEach((st,i)=>{const x=L+i*bw+bw*.15,w=bw*.7;
+    s+=`<rect class="hit" x="${x}" y="${y(st[3])}" width="${w}" height="${Math.max(2,y(st[2])-y(st[3]))}" rx="3" fill="${st[4]}"${tip(`<b>${st[0]}</b>${int(st[1])} lignes`)}></rect>`;
+    s+=`<text x="${x+w/2}" y="${y(st[3])-6}" text-anchor="middle" class="tb">${i&&i<4?'−':''}${int(st[1])}</text><text x="${x+w/2}" y="${H-26}" text-anchor="middle">${st[0]}</text>`});
+  return s+`<line class="axis-line" x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}"/></svg>`;
+}
+const short=c=>fix(nf2.format(c/1e8))+' M';
+function heat(){
+  const rows=cubeRows(S.m0,S.m1),idx=measIdx(),mat={};let max=0;
+  for(const r of rows){const c=D.stores[r[1]][1],k=c+'|'+r[2];mat[k]=(mat[k]||0)+r[idx]}
+  Object.values(mat).forEach(v=>{max=Math.max(max,v)});
+  const cs=cities.filter(c=>!S.cities.size||S.cities.has(c)),cats=D.categories.filter((c,i)=>catOk(i));
+  let h=`<div class="scroll"><table><thead><tr><th class="l">Ville</th>${cats.map(c=>`<th>${CAT_FR[c]}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  const colT={};
+  for(const c of cs){let t=0;h+=`<tr><td class="l">${esc(c)}</td>`;
+    for(const cat of cats){const v=mat[c+'|'+D.categories.indexOf(cat)]||0;t+=v;colT[cat]=(colT[cat]||0)+v;const lvl=Math.min(6,Math.floor(v/(max||1)*6.999));
+      h+=`<td style="background:${SEQ[lvl]};color:${lvl>=3?'#fff':'#191919'}">${short(v)}</td>`}
+    h+=`<td><b>${short(t)}</b></td></tr>`}
+  h+=`<tr><td class="l"><b>Total</b></td>${cats.map(c=>`<td><b>${short(colT[c]||0)}</b></td>`).join('')}<td><b>${short(Object.values(colT).reduce((a,b)=>a+b,0))}</b></td></tr></tbody></table></div><p class="note" style="margin-top:6px">En millions de MAD (M).</p>`;
+  return h;
+}
+function storeRows(){
+  const rows=cubeRows(S.m0,S.m1),orr=orderRows(S.m0,S.m1),by={};
+  D.stores.forEach((s,i)=>{by[i]={name:s[0],city:s[1],rev:0,profit:0,units:0,orders:0,series:new Array(S.m1-S.m0+1).fill(0)}});
+  for(const r of rows){const o=by[r[1]];o.rev+=r[4];o.profit+=r[5];o.units+=r[6];o.series[r[0]-S.m0]+=r[4]}
+  for(const o of orr)by[o[1]].orders++;
+  const tot=Object.values(by).reduce((a,b)=>a+b.rev,0)||1;
+  return Object.values(by).filter(o=>o.rev>0).map(o=>({...o,share:o.rev*100/tot,margin:o.rev>0?o.profit*100/o.rev:null,aov:o.orders?o.rev/o.orders:null}));
+}
+
+/* ---------- pages ---------- */
+const FEAT={
+ overview:[['Titre = constat, calculé sur la sélection',1],['8 KPI avec variation vs période précédente (N/A si non comparable)',1],['« À retenir » : trois constats générés automatiquement',1],['Raccourcis de période et filtres globaux partagés par toutes les pages',1],['Export CSV du tableau magasins',1],['Définitions des indicateurs alignées sur le code',1],['Alertes par seuil (ex. marge < 30 %) avec e-mail',3],['Objectif vs réalisé par magasin',2]],
+ products:[['Palette validée daltonisme + symbole de forme sur le nuage de points',1],['Étiquettes directes sur chaque barre',1],['Marge par produit avec produits à marge négative signalés',2],['Analyse ABC (Pareto 80/20) des produits',2]],
+ stores:[['Carte thermique ville × catégorie avec totaux séparés',1],['Mini-courbes par magasin, point final mis en valeur',1],['Classement triable par colonne',1],['Indicateur « magasin fermé » (ex. S06 depuis août 2026)',2]],
+ customers:[['Segments : part des clients contre part du CA',1],['Taux de réachat exact sur la sélection',1],['Top 10 clients',1],['Cohortes de rétention par mois de première commande',3]],
+ quality:[['Statut = couleur + icône + texte',1],['Cascade de réconciliation : chaque ligne brute a exactement un sort',1],['Motifs de rejet classés',1],['Téléchargement des lignes rejetées avec leur motif',2],['Historique des publications et comparaison entre deux snapshots',2]]
+};
+const TAG={1:['now','Disponible'],2:['next','Prévu'],3:['idea','Idée']};
+const featBlock=k=>`<details class="feat" open><summary>Ce que cette page apporte</summary><ul>${FEAT[k].map(f=>`<li>${f[0]}<span class="tag ${TAG[f[1]][0]}">${TAG[f[1]][1]}</span></li>`).join('')}</ul></details>`;
+const header=(title,sub)=>`<h1>${esc(title)}</h1><div><span class="badge">${monthLabel(M[S.m0],true)} – ${monthLabel(M[S.m1],true)}</span><span class="badge">${sub}</span><span class="badge">Snapshot ${esc(D.manifest.snapshot_id)}</span></div>`;
+const filtersDesc=()=>[S.cities.size?[...S.cities].join(', '):'Toutes les villes',S.cats.size?[...S.cats].map(c=>CAT_FR[c]).join(', '):'Toutes les catégories',S.segs.size?[...S.segs].join(', '):'Tous les segments'].join(' · ');
+const emptyMsg=`<div class="empty">Aucune vente ne correspond à ces filtres : élargissez la période ou retirez un filtre.</div>`;
+const share=(a,b)=>b?a*100/b:null;
+
+function pageOverview(){
+  const k=kpis(S.m0,S.m1),p=priorKpis();
+  let title='Vue exécutive';
+  if(!k.empty){const byCity=new Map();for(const r of cubeRows(S.m0,S.m1)){const c=D.stores[r[1]][1];byCity.set(c,(byCity.get(c)||0)+r[4])}
+    const top=[...byCity].sort((a,b)=>b[1]-a[1])[0];title=`${top[0]} génère ${pct(share(top[1],k.rev))} du chiffre d'affaires`}
+  let h=header(title,filtersDesc());
+  const defs=[['rev',"Chiffre d'affaires net",compact,true],['profit','Marge brute',compact,true],['margin','Taux de marge',v=>pct(v),false],['orders','Commandes',int,true],
+    ['aov','Panier moyen',compact,true],['units','Unités vendues',int,true],['cust','Clients actifs',int,true],['repeat','Taux de réachat',v=>pct(v),false]];
+  h+='<div class="kpis">'+defs.map(([key,label,f,withDelta])=>{
+    const d=withDelta&&p?delta(k[key],p[key]):null;
+    const dh=d==null?`<span class="d na" title="Pas de période comparable">${withDelta?'Pas de période comparable':'Ratio : pas de variation'}</span>`:`<span class="d ${d>=0?'up':'down'}">${pct(d,true)} vs période précédente</span>`;
+    return`<div class="kpi"><div class="l">${label}</div><div class="v">${k.empty?'N/A':f(k[key])}</div>${dh}</div>`}).join('')+'</div>';
+  if(k.empty)return h+emptyMsg+featBlock('overview');
+  // takeaways
+  const sr=monthSeries(),full=[];for(let i=S.m0;i<=S.m1;i++)full.push([i,sr.rev[i]]);
+  const best=full.sort((a,b)=>b[1]-a[1])[0];
+  const cat=new Map();for(const r of cubeRows(S.m0,S.m1)){const c=cat.get(r[2])||[0,0];c[0]+=r[4];c[1]+=r[5];cat.set(r[2],c)}
+  const cm=[...cat].filter(c=>c[1][0]>0).map(c=>[D.categories[c[0]],c[1][1]*100/c[1][0]]).sort((a,b)=>b[1]-a[1]);
+  const seg=sumBy(cubeRows(S.m0,S.m1),3,4),sg=[...seg].sort((a,b)=>b[1]-a[1]);
+  h+='<h2 class="sec">À retenir</h2>';
+  h+=`<div class="insight"><b>Meilleur mois</b> : ${monthLabel(M[best[0]],true)} avec ${compact(best[1])}.</div>`;
+  if(cm.length>=2)h+=`<div class="insight"><b>Catégorie la plus rentable</b> : ${CAT_FR[cm[0][0]]} (${pct(cm[0][1])} de marge). La moins rentable : ${CAT_FR[cm[cm.length-1][0]]} (${pct(cm[cm.length-1][1])}).</div>`;
+  if(sg.length>=2)h+=`<div class="insight"><b>Segment moteur</b> : ${esc(D.segments[sg[0][0]])} réalise ${pct(share(sg[0][1],k.rev))} du chiffre d'affaires.</div>`;
+  h+=`<div class="controls"><span class="note" style="margin:0">Indicateur</span><div class="seg" role="group" aria-label="Indicateur">
+    <button type="button" data-measure="rev" aria-pressed="${S.measure==='rev'}">Chiffre d'affaires net</button><button type="button" data-measure="profit" aria-pressed="${S.measure==='profit'}">Marge brute</button></div></div>`;
+  const byCityM=new Map();for(const r of cubeRows(S.m0,S.m1)){const c=D.stores[r[1]][1];byCityM.set(c,(byCityM.get(c)||0)+r[measIdx()])}
+  const cityItems=[...byCityM].sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value}));
+  h+=`<div class="grid21"><div class="card"><h3>${measLabel()} par mois et par catégorie (MAD)</h3><div class="legend">${D.categories.map(c=>`<span><i style="background:${CAT_COL[c]}"></i>${CAT_FR[c]}</span>`).join('')}</div>${stacked()}</div>
+    <div class="card"><h3>${measLabel()} par ville</h3>${hbars(cityItems,{aria:'Par ville',W:340,lw:76,rw:132})}</div></div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>Croissance mensuelle du chiffre d'affaires</h3>${momChart()}<p class="note">Un mois sans vente vaut 0, jamais « manquant ». Le premier mois de l'historique n'a pas de mois précédent : N/A.</p></div>`;
+  h+=storeTable('Détail par magasin');
+  return h+featBlock('overview');
+}
+function storeTable(title){
+  const key=S.sortKey,rows=storeRows().sort((a,b)=>{const va=a[key],vb=b[key];if(va==null)return 1;if(vb==null)return-1;return(typeof va==='string'?va.localeCompare(vb,'fr'):va-vb)*S.sortDir});
+  const th=(k,l,left)=>`<th class="${left?'l':''}"><button type="button" data-sort="${k}">${l}${S.sortKey===k?(S.sortDir<0?' ▼':' ▲'):''}</button></th>`;
+  return`<h2 class="sec">${title}</h2><div class="card"><div class="scroll"><table><thead><tr>${th('name','Magasin',1)}${th('city','Ville',1)}${th('rev',"CA net")}${th('share','Part du CA')}${th('margin','Marge')}${th('orders','Commandes')}${th('aov','Panier moyen')}<th>Tendance</th></tr></thead><tbody>`+
+   rows.map(r=>`<tr><td class="l">${esc(r.name)}</td><td class="l">${esc(r.city)}</td><td>${money(r.rev)}</td><td>${pct(r.share)}</td><td>${pct(r.margin)}</td><td>${int(r.orders)}</td><td>${money(r.aov)}</td><td>${spark(r.series)}</td></tr>`).join('')+
+   `</tbody></table></div><div class="controls" style="margin-bottom:0"><button class="btn ghost small" type="button" id="csv">Copier le tableau (CSV)</button><span class="note" style="margin:0">Dans l'application : bouton « Exporter » (fichier CSV).</span></div></div>`;
+}
+function pageProducts(){
+  const items=D.products.filter(p=>catOk(D.categories.indexOf(p[1]))).map(p=>({label:p[0],cat:p[1],x:p[2],y:p[2]>0?p[3]*100/p[2]:0,rev:p[2],profit:p[3]}));
+  if(!items.length)return header('Produits','Tous les produits')+emptyMsg+featBlock('products');
+  const tot=items.reduce((a,b)=>a+b.rev,0),catRev=new Map();for(const i of items)catRev.set(i.cat,(catRev.get(i.cat)||0)+i.rev);
+  const topCat=[...catRev].sort((a,b)=>b[1]-a[1])[0],top=items[0];
+  let h=header(`${CAT_FR[topCat[0]]} pèse ${pct(share(topCat[1],tot))} du chiffre d'affaires, ${top.label} est le produit n°1`,'Toute la période');
+  h+=`<p class="note">Prototype : ce classement porte sur toute la période et suit le filtre Catégorie. L'application applique aussi la période, la ville et le segment.</p>`;
+  const catItems=[...catRev].sort((a,b)=>b[1]-a[1]).map(([c,v])=>({label:CAT_FR[c],value:v,color:CAT_COL[c]}));
+  const top10=items.slice(0,10).map(i=>({label:i.label.length>26?i.label.slice(0,25)+'…':i.label,value:i.rev,color:CAT_COL[i.cat]}));
+  h+=`<div class="grid2" style="margin-top:14px"><div class="card"><h3>Chiffre d'affaires par catégorie</h3>${hbars(catItems,{lw:110})}</div><div class="card"><h3>Top 10 des produits</h3>${hbars(top10,{lw:190,rw:130})}</div></div>`;
+  h+=`<div class="card" style="margin-top:14px"><h3>Marge et chiffre d'affaires par produit</h3><div class="legend">${D.categories.map(c=>`<span><svg viewBox="0 0 14 14" style="display:inline-block;width:14px;vertical-align:-2px">${SYMBOL[c]==='circle'?`<circle cx="7" cy="7" r="5" fill="${CAT_COL[c]}"/>`:SYMBOL[c]==='square'?`<rect x="2" y="2" width="10" height="10" fill="${CAT_COL[c]}"/>`:SYMBOL[c]==='diamond'?`<polygon points="7,1 13,7 7,13 1,7" fill="${CAT_COL[c]}"/>`:`<polygon points="7,1 13,12 1,12" fill="${CAT_COL[c]}"/>`}</svg> ${CAT_FR[c]}</span>`).join('')}</div>${scatter(items)}<p class="note">La couleur et la forme encodent toutes deux la catégorie, pour rester lisible en cas de daltonisme.</p></div>`;
+  return h+featBlock('products');
+}
+function pageStores(){
+  const rows=storeRows();
+  if(!rows.length)return header('Magasins','')+emptyMsg+featBlock('stores');
+  const best=[...rows].sort((a,b)=>b.rev-a.rev)[0],bm=[...rows].filter(r=>r.margin!=null).sort((a,b)=>b.margin-a.margin)[0];
+  const nm=r=>r.name.replace('Atlas ','');
+  let h=header(best===bm?`${nm(best)} est premier en chiffre d'affaires et en marge (${pct(bm.margin)})`:`${nm(best)} est le premier magasin, ${nm(bm)} a la meilleure marge (${pct(bm.margin)})`,filtersDesc());
+  h+=`<div class="controls"><span class="note" style="margin:0">Indicateur</span><div class="seg" role="group" aria-label="Indicateur"><button type="button" data-measure="rev" aria-pressed="${S.measure==='rev'}">Chiffre d'affaires net</button><button type="button" data-measure="profit" aria-pressed="${S.measure==='profit'}">Marge brute</button></div></div>`;
+  const items=[...rows].sort((a,b)=>b[S.measure]-a[S.measure]).map(r=>({label:r.name.replace('Atlas ',''),value:r[S.measure]}));
+  h+=`<div class="grid2"><div class="card"><h3>${measLabel()} par magasin</h3>${hbars(items,{lw:170,rw:130})}</div><div class="card"><h3>Ville × catégorie</h3>${heat()}<p class="note">Plus la case est foncée, plus la valeur est élevée. Les totaux sont séparés des cases colorées.</p></div></div>`;
+  h+=storeTable('Classement des magasins');
+  return h+featBlock('stores');
+}
+function pageCustomers(){
+  const orr=orderRows(S.m0,S.m1),rows=cubeRows(S.m0,S.m1);
+  if(!rows.length)return header('Clients','')+emptyMsg+featBlock('customers');
+  const seg=D.segments.map((name,i)=>{const o=orr.filter(x=>x[2]===i),per=new Map();for(const x of o)per.set(x[4],(per.get(x[4])||0)+1);
+    let rep=0;per.forEach(n=>{if(n>=2)rep++});const rev=rows.filter(r=>r[3]===i).reduce((a,b)=>a+b[4],0);
+    return{name,cust:per.size,orders:o.length,rev,repeat:per.size?rep*100/per.size:null,aov:o.length?rev/o.length:null}}).filter(s=>s.cust>0);
+  const totC=seg.reduce((a,b)=>a+b.cust,0),totR=seg.reduce((a,b)=>a+b.rev,0),lead=[...seg].sort((a,b)=>b.rev-a.rev)[0];
+  let h=header(`${lead.name} réalise ${pct(share(lead.rev,totR))} du chiffre d'affaires avec ${pct(share(lead.cust,totC))} des clients`,filtersDesc());
+  h+=`<div class="grid2" style="margin-top:14px"><div class="card"><h3>Part du CA par segment</h3>${hbars(seg.map(s=>({label:s.name,value:s.rev})),{lw:120})}</div>
+   <div class="card"><h3>Part des clients actifs par segment</h3>${hbars(seg.map(s=>({label:s.name,value:s.cust})),{lw:120,fmt:int})}</div></div>`;
+  h+=`<h2 class="sec">Détail par segment</h2><div class="card"><div class="scroll"><table><thead><tr><th class="l">Segment</th><th>Clients actifs</th><th>Commandes</th><th>CA net</th><th>Panier moyen</th><th>Taux de réachat</th></tr></thead><tbody>${
+    seg.map(s=>`<tr><td class="l">${esc(s.name)}</td><td>${int(s.cust)}</td><td>${int(s.orders)}</td><td>${money(s.rev)}</td><td>${money(s.aov)}</td><td>${pct(s.repeat)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  h+=`<h2 class="sec">Top 10 des clients</h2><div class="card"><div class="scroll"><table><thead><tr><th class="l">Client</th><th class="l">Segment</th><th class="l">Ville</th><th>Commandes</th><th>CA net</th></tr></thead><tbody>${
+    D.top_customers.map(c=>`<tr><td class="l">${esc(c[0])}</td><td class="l">${esc(c[1])}</td><td class="l">${esc(c[2])}</td><td>${int(c[4])}</td><td>${money(c[3])}</td></tr>`).join('')}</tbody></table></div><p class="note">Prototype : le top 10 porte sur toute la période.</p></div>`;
+  return h+featBlock('customers');
+}
+const REASON_FR={INVALID_QUANTITY:'Quantité invalide',KEY_CONFLICT:'Clé en conflit',INVALID_DISCOUNT:'Remise invalide',MISSING_DATE:'Date manquante',ORDER_INCOHERENT:'Commande incohérente',UNKNOWN_PRODUCT:'Produit inconnu',UNKNOWN_CUSTOMER:'Client inconnu',INVALID_DATE:'Date invalide',INVALID_PRICE:'Prix invalide',UNKNOWN_STORE:'Magasin inconnu',INVALID_STATUS:'Statut invalide',DATE_OUT_OF_RANGE:'Date hors période',MISSING_REQUIRED:'Identifiant manquant',INVALID_ID_FORMAT:'Format d\'identifiant invalide'};
+const CHECK_FR={reject_rate:['Taux de rejet','Part de lignes rejetées au-dessus du seuil d\'alerte (2 %)'],normalized_rows:['Lignes normalisées','Lignes corrigées automatiquement (espaces, casse, formats)'],cancel_rate:['Taux d\'annulation','Taux d\'annulation hors de la plage attendue (1 à 10 %)']};
+function pageQuality(){
+  const q=D.quality,r=q.reconciliation,warns=q.findings.filter(f=>f.severity==='WARNING'),crit=q.findings.filter(f=>f.severity==='CRITICAL');
+  const status=crit.length?['crit','✕ Échec']:warns.length?['warn','⚠ Avertissement']:['good','✓ Réussi'];
+  let h=header(`${int(r.accepted)} lignes sur ${int(r.raw_lines)} ont atteint l'entrepôt, sans écart de réconciliation`,`Statut : ${status[1]}`);
+  h+=`<div class="kpis"><div class="kpi"><div class="l">Contrôle qualité</div><div class="v"><span class="pill ${status[0]}">${status[1]}</span></div><span class="d na">${warns.length} avertissement(s), ${crit.length} critique(s)</span></div>
+   <div class="kpi"><div class="l">Taux de rejet</div><div class="v">${pct(r.rejected*100/r.raw_lines)}</div><span class="d na">Seuil d'alerte 2 %, d'arrêt 10 %</span></div>
+   <div class="kpi"><div class="l">Doublons exacts retirés</div><div class="v">${int(r.duplicate_removed)}</div><span class="d na">La première occurrence est conservée</span></div>
+   <div class="kpi"><div class="l">Lignes normalisées</div><div class="v">${int(q.normalized_rows)}</div><span class="d na">Espaces, casse, formats corrigés</span></div></div>`;
+  h+=`<div class="grid2" style="margin-top:14px"><div class="card"><h3>Du brut à l'accepté</h3>${waterfall(r)}<p class="note">Identité : brutes = acceptées + annulées + doublons + rejetées. ${r.balanced?'Elle est équilibrée.':'Elle est déséquilibrée.'}</p></div>`;
+  const reasons=Object.entries(q.rejected_by_reason).map(([k,v])=>({label:REASON_FR[k]||k,value:v}));
+  h+=`<div class="card"><h3>Motifs de rejet</h3>${hbars(reasons,{lw:150,rw:110,fmt:int})}</div></div>`;
+  h+=`<h2 class="sec">Contrôles</h2><div class="card"><div class="scroll"><table><thead><tr><th class="l">Statut</th><th class="l">Contrôle</th><th class="l">Constat</th><th>Valeur</th></tr></thead><tbody>${q.findings.map(f=>{
+    const p=f.severity==='CRITICAL'?['crit','✕ Critique']:f.severity==='WARNING'?['warn','⚠ Avertissement']:['info','ℹ Info'];
+    return`<tr><td class="l"><span class="pill ${p[0]}">${p[1]}</span></td><td class="l">${esc((CHECK_FR[f.check]||[f.check])[0])}</td><td class="l">${esc((CHECK_FR[f.check]||[0,f.message])[1])}</td><td>${f.value==null?'N/A':f.check==='reject_rate'?pct(f.value*100):int(f.value)}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  return h+featBlock('quality');
+}
+function pageParcours(){
+  const m=D.manifest,r=m.reconciliation,t=m.totals_cents;
+  const steps=[['Sources','4 fichiers de nature différente : ventes CSV, produits Excel, clients SQLite, magasins par API.',`${int(r.raw_lines)} lignes`],
+    ['Extraction','Lecture en texte, copie immuable : un instantané brut n\'est jamais réécrit.','Instantané brut'],
+    ['Transformation','Normalisation, une seule issue par ligne, montants exacts en centimes.',`${int(r.accepted)} acceptées`],
+    ['Contrôle qualité','Les contrôles critiques arrêtent la publication, les avertissements la laissent passer.',`${warns()} avertissement`],
+    ['Entrepôt DuckDB','Schéma en étoile, publication atomique, 3 versions conservées.',`${int(m.row_counts.fact_sales)} faits`],
+    ['Tableau de bord','5 pages, filtres globaux, mis en cache par version publiée.',compact(t.net_revenue)]];
+  function warns(){return m.warnings.length}
+  let h=`<h1>Comment l'application fonctionne, de la donnée brute à l'écran</h1><div><span class="badge">Données réelles du pipeline</span><span class="badge">Jeu « sale » : ${int(r.raw_lines)} lignes brutes</span><span class="badge">Publié le ${new Date(m.published_at).toLocaleDateString('fr-FR')}</span></div>`;
+  h+=`<h2 class="sec">Le parcours d'une donnée</h2><div class="flow">${steps.map((s,i)=>`<div class="step"><div class="n">${i+1}</div><h3>${s[0]}</h3><p>${s[1]}</p><div class="big">${s[2]}</div></div>`).join('')}</div>`;
+  const sc={clean:['Jeu propre','good','Publié','Aucune ligne rejetée. Les montants égalent exactement ceux du générateur.'],dirty:['Jeu sale','warn','Publié avec avertissement',`${int(r.rejected)} lignes rejetées (${pct(r.rejected*100/r.raw_lines)}), ${int(r.duplicate_removed)} doublons retirés, ${int(r.cancelled)} annulations. Le taux de rejet dépasse l'alerte de 2 % mais reste sous l'arrêt de 10 %. Chaque ligne est expliquée dans la page Qualité.`],corrupt:['Jeu corrompu','crit','Publication bloquée','Le taux de rejet dépasse 10 % : le contrôle critique arrête la publication. La version précédente reste en ligne, intacte, et aucun fichier parasite n\'est laissé.']}[S.scenario];
+  h+=`<h2 class="sec">Que se passe-t-il quand les données sont mauvaises ?</h2><div class="scen">${['clean','dirty','corrupt'].map(k=>`<button class="chip" type="button" data-scenario="${k}" aria-pressed="${S.scenario===k}">${{clean:'Jeu propre',dirty:'Jeu sale',corrupt:'Jeu corrompu'}[k]}</button>`).join('')}</div>
+   <div class="scenario"><span class="pill ${sc[1]}">${sc[2]}</span><p style="margin:8px 0 0">${sc[3]}</p></div>`;
+  h+=`<h2 class="sec">Explorez les écrans</h2><div class="grid3">${[['overview','Vue exécutive','Le constat du jour, 8 KPI, tendances, détail par magasin.','Hicham'],['products','Produits','Catégories, top 10, marge contre chiffre d\'affaires.','Fatim-Ezzehra'],['stores','Magasins','Classement, carte thermique ville × catégorie.','Noura'],['customers','Clients','Segments, taux de réachat, top 10.','Aicha'],['quality','Qualité','Réconciliation, motifs de rejet, contrôles.','Sara']].map(p=>`<a class="card" href="#${p[0]}" style="text-decoration:none;color:inherit"><h3>${p[1]} <span class="owner">${p[3]}</span></h3><p class="note" style="margin:0">${p[2]}</p></a>`).join('')}</div>`;
+  h+=`<h2 class="sec">Pour une meilleure expérience</h2><div class="grid2"><div class="card"><h3>Déjà dans l'application</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Titre qui énonce le constat</li><li>Variation vs période précédente, « N/A » honnête</li><li>« À retenir » généré à partir des chiffres</li><li>Raccourcis de période</li><li>Fraîcheur des données et statut qualité dans la barre latérale</li><li>Export CSV, définitions des indicateurs</li><li>Message clair quand la sélection est vide</li></ul></div>
+   <div class="card"><h3>Idées à valider avec l'équipe</h3><ul style="margin:0;padding-left:18px;display:grid;gap:4px"><li>Objectifs par magasin et suivi du réalisé</li><li>Alertes quand la marge ou les ventes passent un seuil</li><li>Comparaison libre de deux périodes</li><li>Rapport PDF mensuel pour la direction</li><li>Prévision simple à trois mois</li><li>Lien partageable qui conserve les filtres</li></ul></div></div>`;
+  h+=`<h2 class="sec">Qui construit quoi</h2><div class="who"><div><b>Hicham</b>Cœur ETL, qualité, entrepôt, page exécutive</div><div><b>Aicha</b>Extracteurs Excel et SQLite, page Clients</div><div><b>Noura</b>API des magasins, page Magasins</div><div><b>Fatim-Ezzehra</b>Formats français, OLAP, page Produits</div><div><b>Sara</b>Rapprochement, benchmark, page Qualité</div></div>`;
+  return h;
+}
+const PAGES={parcours:['Parcours',pageParcours],overview:['Vue exécutive',pageOverview],products:['Produits',pageProducts],stores:['Magasins',pageStores],customers:['Clients',pageCustomers],quality:['Qualité',pageQuality]};
+
+/* ---------- chrome ---------- */
+function chipSet(el,values,set,label){el.innerHTML=values.map(v=>`<button type="button" class="chip" aria-pressed="${set.has(v)}" data-v="${esc(v)}">${esc(label?label(v):v)}</button>`).join('')}
+function renderChrome(){
+  chipSet($('#f-city'),cities,S.cities);chipSet($('#f-cat'),D.categories,S.cats,c=>CAT_FR[c]);chipSet($('#f-seg'),D.segments,S.segs);
+  $('#tabs').innerHTML=Object.entries(PAGES).map(([k,v])=>`<a href="#${k}" ${S.page===k?'aria-current="page"':''}>${v[0]}</a>`).join('');
+  $('#m0').value=S.m0;$('#m1').value=S.m1;
+  const pub=new Date(D.manifest.published_at);
+  $('#fresh').innerHTML=`<b style="color:var(--ink)">Fraîcheur des données</b><span><span class="dot"></span>Mis à jour le ${pub.toLocaleDateString('fr-FR')} à ${pub.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span><span>${D.manifest.warnings.length?'⚠ '+D.manifest.warnings.length+' avertissement qualité':'✓ Contrôles réussis'}</span><span>${int(D.manifest.reconciliation.accepted)} lignes acceptées sur ${int(D.manifest.reconciliation.raw_lines)}</span>`;
+}
+const $=s=>document.querySelector(s);
+function render(){renderChrome();$('#page').innerHTML=PAGES[S.page][1]();document.title="Atlas Retail BI, "+PAGES[S.page][0]}
+const $$=s=>[...document.querySelectorAll(s)];
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2200)}
+function route(){const h=location.hash.slice(1);S.page=PAGES[h]?h:'parcours';render();window.scrollTo(0,0)}
+function init(){
+  $('#preset').innerHTML=PRESETS.map(p=>`<option>${esc(p)}</option>`).join('');$('#preset').value='Année 2026';
+  const opts=M.map((m,i)=>`<option value="${i}">${monthLabel(m).replace(/ (\d\d)$/,' 20$1')}</option>`).join('');$('#m0').innerHTML=opts;$('#m1').innerHTML=opts;
+  $('#preset').onchange=e=>{[S.m0,S.m1]=presetRange(e.target.value);render()};
+  $('#m0').onchange=e=>{S.m0=+e.target.value;if(S.m0>S.m1)S.m1=S.m0;$('#preset').selectedIndex=-1;render()};
+  $('#m1').onchange=e=>{S.m1=+e.target.value;if(S.m1<S.m0)S.m0=S.m1;$('#preset').selectedIndex=-1;render()};
+  for(const [sel,set] of [['#f-city',S.cities],['#f-cat',S.cats],['#f-seg',S.segs]])$(sel).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);render()});
+  $('#reset').onclick=()=>{S.m0=0;S.m1=NM-1;S.cities.clear();S.cats.clear();S.segs.clear();$('#preset').selectedIndex=0;render()};
+  document.addEventListener('click',e=>{
+    const m=e.target.closest('[data-measure]');if(m){S.measure=m.dataset.measure;render();return}
+    const so=e.target.closest('[data-sort]');if(so){const k=so.dataset.sort;if(S.sortKey===k)S.sortDir*=-1;else{S.sortKey=k;S.sortDir=(k==='name'||k==='city')?1:-1}render();return}
+    const sc=e.target.closest('[data-scenario]');if(sc){S.scenario=sc.dataset.scenario;render();return}
+    if(e.target.id==='csv'){const rows=storeRows();const csv=['Magasin;Ville;CA net (MAD);Part du CA (%);Marge (%);Commandes;Panier moyen (MAD)',...rows.map(r=>[r.name,r.city,(r.rev/100).toFixed(2),r.share.toFixed(1),r.margin==null?'N/A':r.margin.toFixed(1),r.orders,r.aov==null?'N/A':(r.aov/100).toFixed(2)].join(';'))].join('\n');
+      (navigator.clipboard?navigator.clipboard.writeText(csv):Promise.reject()).then(()=>toast('CSV copié dans le presse-papiers'),()=>toast('Copie impossible dans cet aperçu'))}
+  });
+  const tp=$('#tip');
+  document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){tp.style.display='none';return}
+    tp.innerHTML=t.getAttribute('data-tip');tp.style.display='block';const w=tp.offsetWidth,h=tp.offsetHeight;tp.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';tp.style.top=Math.min(e.clientY+14,innerHeight-h-8)+'px'});
+  addEventListener('hashchange',route);route();
+}
+init();
+})();
+</script>
+</body>
+</html>

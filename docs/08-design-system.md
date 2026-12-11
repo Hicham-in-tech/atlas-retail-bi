@@ -85,7 +85,29 @@ These four colours passed the colour-blindness check: the worst adjacent CVD ΔE
 
 **Demo banner:** `st.warning` while the demo data is in use.
 
-## 6. Accessibility checklist (run it before merging a page)
+## 6. UX patterns (v3)
+
+These patterns are implemented in `dashboard/components/ui.py` and shown with real data in [`app-tour.html`](app-tour.html). A page owner uses them instead of writing their own.
+
+| Pattern | Rule | Helper |
+|---|---|---|
+| Finding title | The H1 states what the data says for the **current selection** (`Casablanca génère 34,5 % du chiffre d'affaires`). It falls back to the page name when the selection is empty. | `ui.page_header(finding, subtitle)` |
+| Scope badges | Under the title: period and active filters. The snapshot id sits in a caption. | `ui.page_header` |
+| KPI cards | Max 4 per row, two rows on the executive page. Compact value, delta vs the prior period of equal length, no delta (tooltip `Pas de période comparable`) when the prior period is empty. Ratios (margin %, repeat %) carry no delta. | `ui.kpi_card` |
+| Takeaways (« À retenir ») | Up to three generated sentences: best month, most/least profitable category, leading segment. Always computed from the filtered numbers. | `ui.insight` |
+| Period shortcuts | Sidebar select above the date range: whole history, last 12 months, last 3 months, a calendar year. Always clipped to the data range. | `app.preset_range` |
+| Data freshness | Bottom of the sidebar: publication time, quality status, accepted/raw line count. | `app.sidebar_freshness` |
+| Export | Every detail table has a CSV export (`;` separator, UTF-8 with BOM so Excel opens accents correctly). | `st.download_button` |
+| Definitions | A « Définitions des indicateurs » expander on every page, kept word for word in line with `analytics/kpis.py`. | `ui.definitions_expander` |
+| States | Empty selection: info message, no chart. No data published: demo banner. No value: `N/A`. | `EMPTY_MESSAGE` |
+
+### Changes from v2
+* Category tokens are also exported as `CAT_ELECTRONICS`, `CAT_FURNITURE`, `CAT_CLOTHING`, `CAT_ACCESSORIES`.
+* Waterfall decreases use the neutral grey `#8c8c8c`.
+* Numeric figures use tabular numerals everywhere (cards, tables, axes).
+* French number formats currently live in `ui.py` and move to `analytics/formatting.py` when Fatim-Ezzehra's module lands.
+
+## 7. Accessibility checklist (run it before merging a page)
 - [ ] No hex codes in the page; all colours come from `theme.py`
 - [ ] Category charts carry direct labels or offer a table toggle
 - [ ] The empty selection renders the info message, not an exception
