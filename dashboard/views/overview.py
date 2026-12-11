@@ -47,13 +47,13 @@ def _takeaways(frame: pd.DataFrame, series: pd.DataFrame) -> list[str]:
     full = series[~series["partial"]]
     if len(full) >= 2 and full["net_revenue_cents"].max() > 0:
         best = full.loc[full["net_revenue_cents"].idxmax()]
-        notes.append(f"<b>Meilleur mois</b> : {best['month']} avec {ui.fr_compact(Decimal(int(best['net_revenue_cents'])) / 100)}.")
+        notes.append(f"<b>Meilleur mois</b> : {ui.fr_month(best['month'])} avec {ui.fr_compact(Decimal(int(best['net_revenue_cents'])) / 100)}.")
     cats = frame.groupby("category")[["net_revenue_cents", "gross_profit_cents"]].sum()
     cats = cats[cats["net_revenue_cents"] > 0]
     if len(cats) >= 2:
         margin = (cats["gross_profit_cents"] * 100 / cats["net_revenue_cents"]).sort_values(ascending=False)
-        notes.append(f"<b>Catégorie la plus rentable</b> : {margin.index[0]} ({ui.fr_pct(margin.iloc[0])} de marge), "
-                     f"la moins rentable : {margin.index[-1]} ({ui.fr_pct(margin.iloc[-1])}).")
+        notes.append(f"<b>Catégorie la plus rentable</b> : {ui.fr_category(margin.index[0])} ({ui.fr_pct(margin.iloc[0])} de marge), "
+                     f"la moins rentable : {ui.fr_category(margin.index[-1])} ({ui.fr_pct(margin.iloc[-1])}).")
     seg = _by(frame, "segment", "net_revenue_cents")
     if len(seg) >= 2:
         notes.append(f"<b>Segment moteur</b> : {seg.index[0]} réalise "
@@ -64,12 +64,15 @@ def _takeaways(frame: pd.DataFrame, series: pd.DataFrame) -> list[str]:
 def _category_chart(frame: pd.DataFrame, measure: str, label: str) -> go.Figure:
     frame = frame.assign(month=frame["date"].dt.to_period("M").astype(str))
     pivot = frame.pivot_table(index="month", columns="category", values=measure, aggfunc="sum", fill_value=0)
+    months = [ui.fr_month(m, short=True) for m in pivot.index]
     fig = go.Figure()
     for category in theme.CATEGORY_ORDER:
         if category in pivot:
-            fig.add_bar(x=pivot.index, y=pivot[category] / 100, name=category, marker_color=theme.CATEGORY_COLORS[category],
-                        hovertemplate=f"{category}<br>%{{x}} : %{{y:,.0f}} MAD<extra></extra>")
-    fig.update_layout(title=f"{label} par mois et par catégorie", barmode="stack", yaxis_title="MAD", height=380)
+            name = ui.fr_category(category)
+            fig.add_bar(x=months, y=pivot[category] / 100, name=name, marker_color=theme.CATEGORY_COLORS[category],
+                        hovertemplate=f"{name}<br>%{{x}} : %{{y:,.0f}} MAD<extra></extra>")
+    fig.update_layout(title=f"{label} par mois et par catégorie (MAD)", barmode="stack", height=500,
+                      xaxis=dict(type="category", tickangle=-45), yaxis=dict(tickformat=".2s"))
     return fig
 
 
@@ -81,18 +84,21 @@ def _city_chart(frame: pd.DataFrame, measure: str, label: str) -> go.Figure:
     fig = go.Figure(go.Bar(x=cities / 100, y=cities.index, orientation="h", marker_color=theme.SINGLE, text=text,
                            textposition="outside", cliponaxis=False,
                            hovertemplate="%{y} : %{x:,.0f} MAD<extra></extra>"))
-    fig.update_layout(title=f"{label} par ville", xaxis_title="MAD", showlegend=False, height=380,
-                      margin=dict(l=8, r=90, t=48, b=8))
+    fig.update_traces(textfont=dict(size=15))
+    fig.update_layout(title=f"{label} par ville", xaxis=dict(title="MAD", tickformat=".2s", range=[0, float(cities.max()) / 100 * 1.6]),
+                      showlegend=False, height=500, margin=dict(l=8, r=16, t=104, b=8))
     return fig
 
 
 def _mom_chart(series: pd.DataFrame) -> go.Figure:
     values = [None if v is None else float(v) for v in series["mom_pct"]]
     colors = [theme.POSITIVE if (v or 0) >= 0 else theme.NEGATIVE for v in values]
-    labels = [f"{m}{' (partiel)' if p else ''}" for m, p in zip(series["month"].astype(str), series["partial"], strict=True)]
+    labels = [f"{ui.fr_month(m, short=True)}{' (partiel)' if p else ''}"
+              for m, p in zip(series["month"].astype(str), series["partial"], strict=True)]
     fig = go.Figure(go.Bar(x=labels, y=values, marker_color=colors, name="Croissance m/m",
                            hovertemplate="%{x} : %{y:+.1f} %<extra></extra>"))
-    fig.update_layout(title="Croissance mensuelle du chiffre d'affaires", yaxis_title="%", showlegend=False, height=300)
+    fig.update_layout(title="Croissance mensuelle du chiffre d'affaires", yaxis_title="%", showlegend=False, height=420,
+                      xaxis=dict(type="category", tickangle=-45), margin=dict(l=8, r=8, t=72, b=8))
     return fig
 
 
@@ -143,10 +149,10 @@ def render(ctx: PageContext) -> None:
     measure = MEASURES[label]
     left, right = st.columns([2, 1])
     with left:
-        st.plotly_chart(_category_chart(ctx.frame, measure, label), config=theme.PLOTLY_CONFIG, width="stretch")
+        ui.chart(_category_chart(ctx.frame, measure, label))
     with right:
-        st.plotly_chart(_city_chart(ctx.frame, measure, label), config=theme.PLOTLY_CONFIG, width="stretch")
-    st.plotly_chart(_mom_chart(series), config=theme.PLOTLY_CONFIG, width="stretch")
+        ui.chart(_city_chart(ctx.frame, measure, label))
+    ui.chart(_mom_chart(series))
     if series["partial"].any():
         st.caption("Mois partiel : exclu du calcul de croissance mensuelle.")
 

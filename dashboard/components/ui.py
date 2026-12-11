@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import plotly.graph_objects as go
 import streamlit as st
 
 import components.theme as theme
@@ -49,6 +50,28 @@ def fr_pct(value: Decimal | float | None, signed: bool = False) -> str:
     return f"+{text} %" if signed and Decimal(str(value)) > 0 else f"{text} %"
 
 
+MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+          "novembre", "décembre")
+
+
+MONTHS_SHORT = ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
+
+
+def fr_month(period: object, short: bool = False) -> str:
+    """``2026-11`` -> ``novembre 2026`` (short: ``nov. 2026``)."""
+    year, month = str(period)[:7].split("-")
+    index = int(month) - 1
+    return f"{(MONTHS_SHORT if short else MONTHS)[index]} {year}"
+
+
+CATEGORIES_FR = {"Electronics": "Électronique", "Furniture": "Mobilier", "Clothing": "Vêtements",
+                 "Accessories": "Accessoires"}
+
+
+def fr_category(name: str) -> str:
+    return CATEGORIES_FR.get(name, name)
+
+
 def fr_metric(metric: Metric, compact: bool = True) -> str:
     if metric.value is None:
         return "N/A"
@@ -61,22 +84,22 @@ def fr_metric(metric: Metric, compact: bool = True) -> str:
 
 _CSS = f"""
 <style>
-  [data-testid="stMetricValue"], [data-testid="stDataFrame"], .atlas-num {{
+  html, body, [class*="st-"] {{ font-size: 16px; }}`n  [data-testid="stMetricValue"] {{ font-size: 2.4rem !important; font-weight: 700 !important; }}`n  [data-testid="stMetricValue"], [data-testid="stDataFrame"], .atlas-num {{
       font-variant-numeric: tabular-nums;
   }}
-  h1 {{ font-size: 1.75rem !important; font-weight: 700 !important; letter-spacing: -0.01em; }}
-  h2, h3 {{ font-size: 1.125rem !important; font-weight: 600 !important; }}
+  h1 {{ font-size: 2.1rem !important; font-weight: 700 !important; letter-spacing: -0.01em; }}
+  h2, h3 {{ font-size: 1.35rem !important; font-weight: 600 !important; }}
   [data-testid="stMetric"] {{
-      background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 12px; padding: 14px 16px;
+      background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 14px; padding: 18px 20px;
   }}
-  [data-testid="stMetricLabel"] p {{ color: {theme.INK_2}; font-size: 0.82rem; }}
+  [data-testid="stMetricLabel"] p {{ color: {theme.INK_2}; font-size: 1rem; }}`n  [data-testid="stMetricDelta"] {{ font-size: 0.95rem; }}
   .atlas-badge {{
-      display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem;
+      display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.9rem;
       background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; color: {theme.INK_2};
   }}
   .atlas-insight {{
       border-left: 3px solid {theme.SINGLE}; background: {theme.SURFACE}; padding: 10px 14px;
-      border-radius: 0 10px 10px 0; margin: 4px 0; font-size: 0.95rem;
+      border-radius: 0 10px 10px 0; margin: 6px 0; font-size: 1.05rem;
   }}
   .atlas-insight b {{ color: {theme.INK}; }}
 </style>
@@ -101,7 +124,13 @@ def kpi_card(column: st.delta_generator.DeltaGenerator, label: str, value: str, 
                   help=help_text if delta is None else None)
 
 
-NO_PRIOR = "Pas de période comparable"
+def chart(fig: go.Figure) -> None:
+    """The only way pages draw a Plotly chart: ``theme=None`` keeps our template (Streamlit's own theme
+    would move the legend over the title and change fonts)."""
+    st.plotly_chart(fig, theme=None, config=theme.PLOTLY_CONFIG, width="stretch")
+
+
+NO_PRIOR ="Pas de période comparable"
 
 DEFINITIONS: tuple[tuple[str, str], ...] = (
     ("Chiffre d'affaires net", "Somme des montants nets des lignes acceptées : quantité × prix unitaire × (1 − remise), "

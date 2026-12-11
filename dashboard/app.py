@@ -104,11 +104,11 @@ def sidebar_filters(view: pd.DataFrame) -> FilterSpec:
         picked = st.date_input("Période", value=(lo, hi), min_value=lo, max_value=hi,
                                key="f_dates", format="DD/MM/YYYY")
         cities = st.multiselect("Ville du magasin", sorted(view["store_city"].dropna().unique()),
-                                key="f_cities")
+                                key="f_cities", placeholder="Toutes les villes")
         cats = st.multiselect("Catégorie", sorted(view["category"].dropna().unique()),
-                              key="f_categories")
+                              key="f_categories", placeholder="Toutes les catégories", format_func=ui.fr_category)
         segs = st.multiselect("Segment client", sorted(view["segment"].dropna().unique()),
-                              key="f_segments")
+                              key="f_segments", placeholder="Tous les segments")
         st.button("Réinitialiser les filtres", on_click=reset_filters, width="stretch")
         sidebar_freshness()
     start, end = (picked if isinstance(picked, tuple) and len(picked) == 2 else (lo, hi))
