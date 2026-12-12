@@ -58,6 +58,32 @@ def prior_period(start: date, end: date) -> tuple[date, date]:
     return start - timedelta(days=length), start - timedelta(days=1)
 
 
+COMPARE_NONE, COMPARE_PREVIOUS, COMPARE_YEAR = "none", "previous", "year"
+
+
+def comparison_window(mode: str, start: date, end: date) -> tuple[date, date] | None:
+    """The window a selection is compared with: the previous equal window, the same dates a year earlier, or none."""
+    if mode == COMPARE_PREVIOUS:
+        return prior_period(start, end)
+    if mode == COMPARE_YEAR:
+        shift = pd.DateOffset(years=1)
+        return (pd.Timestamp(start) - shift).date(), (pd.Timestamp(end) - shift).date()
+    return None
+
+
+def cumulative_by_day(frame: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
+    """Cumulative net revenue (cents) for each day of the window: ``day`` (1..n) and ``cumulative_cents``.
+
+    Days without sales carry the running total forward, so two windows of equal length can be overlaid.
+    """
+    days = pd.date_range(start, end, freq="D")
+    daily = pd.Series(0, index=days, dtype="int64")
+    if not frame.empty:
+        per_day = frame.groupby(frame["date"].dt.normalize())["net_revenue_cents"].sum()
+        daily = per_day.reindex(days, fill_value=0).astype("int64")
+    return pd.DataFrame({"day": range(1, len(days) + 1), "cumulative_cents": daily.cumsum().to_numpy()})
+
+
 def period_delta_pct(current: int, previous: int) -> Decimal | None:
     """% change between two totals; ``None`` (shown as N/A) when the previous total is zero."""
     if previous == 0:

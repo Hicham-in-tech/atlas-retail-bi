@@ -70,13 +70,13 @@
 │   │   ├── checks.py              # grain, PK/FK, totals on staged DB
 │   │   ├── publish.py             # WriterLock, manifest swap, retention
 │   │   └── reader.py              # WarehouseReader context manager
-│   ├── analytics/  filters.py kpis.py olap.py timeseries.py formatting.py [forecast.py]
+│   ├── analytics/  filters.py kpis.py olap.py timeseries.py formatting.py   # team + shared logic
 │   ├── pipeline.py                # Pipeline composes Stage objects; returns RunResult
 │   └── orchestration.py           # Prefect flow/tasks + serve()
 ├── dashboard/
 │   ├── app.py                     # st.navigation + global sidebar + freshness banner
-│   ├── components/  filters.py cards.py charts.py
-│   └── views/  overview.py products.py stores.py customers.py quality.py
+│   ├── components/  theme.py ui.py a11y.py datasets.py context.py   # tokens, helpers, accessibility, French tables
+│   └── views/  overview.py products.py stores.py customers.py quality.py exports.py
 ├── tests/  unit/ integration/ reliability/ fixtures/ conftest.py
 ├── data/ warehouse/ logs/         # all gitignored (except .gitkeep)
 ├── reports/  benchmark/ screenshots/ report.md slides/ contribution_log.md

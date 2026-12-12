@@ -14,11 +14,11 @@ from pathlib import Path
 import components.theme  # noqa: F401  (registers the "atlas" Plotly template)
 import pandas as pd
 import streamlit as st
-from components import ui
-from components.context import PageContext
-from views import customers, overview, products, quality, stores
+from components import a11y, ui
+from components.context import COMPARE_LABELS, PageContext
+from views import customers, exports, overview, products, quality, stores
 
-from retail_bi.analytics.filters import FilterSpec, apply_filters
+from retail_bi.analytics.filters import FilterSpec, apply_filters, spec_from_params, spec_to_params
 from retail_bi.config import load_config
 from retail_bi.demo import build_mini_sales_view
 from retail_bi.warehouse.reader import WarehouseReader, read_manifest
@@ -28,7 +28,7 @@ st.set_page_config(page_title="Atlas Retail BI", page_icon=str(BRAND / "favicon.
 st.logo(str(BRAND / "logo.png"), icon_image=str(BRAND / "favicon.png"), size="large")
 ui.inject_css()
 
-FILTER_KEYS = ("f_dates", "f_cities", "f_categories", "f_segments")
+FILTER_KEYS = ("f_dates", "f_cities", "f_categories", "f_segments", "f_compare")
 
 
 def warehouse_dir() -> Path:
@@ -56,6 +56,33 @@ def reset_filters() -> None:
     for key in (*FILTER_KEYS, "f_preset"):
         st.session_state.pop(key, None)
 
+
+def restore_from_url(view: pd.DataFrame) -> None:
+    """Once per session, a shared link (query string) sets the filters before the widgets exist."""
+    if st.session_state.get("_url_loaded"):
+        return
+    st.session_state["_url_loaded"] = True
+    params = dict(st.query_params)
+    if not params or view.empty:
+        return
+    lo, hi = view["date"].min().date(), view["date"].max().date()
+    spec = spec_from_params(params, lo, hi)
+    st.session_state["f_dates"] = (spec.date_from, spec.date_to)
+    for key, column, wanted in (("f_cities", "store_city", spec.store_cities), ("f_categories", "category", spec.categories),
+                                ("f_segments", "segment", spec.segments)):
+        st.session_state[key] = sorted(set(view[column].dropna().unique()) & wanted)
+    if params.get("cmp") in COMPARE_LABELS:
+        st.session_state["f_compare"] = params["cmp"]
+
+
+def share_block(spec: FilterSpec, compare: str) -> None:
+    """Keep the address bar in sync with the filters: copying the URL shares exactly this view."""
+    params = {**spec_to_params(spec), "cmp": compare}
+    if dict(st.query_params) != params:
+        st.query_params.from_dict(params)
+    with st.sidebar.expander("Partager cette vue"):
+        st.caption("L'adresse de la page contient vos filtres : copiez-la pour partager exactement cette vue.")
+        st.code("?" + "&".join(f"{k}={v}" for k, v in params.items()), language=None)
 
 PRESETS = ("Tout l'historique", "12 derniers mois", "3 derniers mois", "Année 2026", "Année 2025")
 
@@ -91,7 +118,7 @@ def sidebar_freshness() -> None:
         st.caption(f"{rec['accepted']:,} lignes acceptées sur {rec['raw_lines']:,}".replace(",", " "))
 
 
-def sidebar_filters(view: pd.DataFrame) -> FilterSpec:
+def sidebar_filters(view: pd.DataFrame) -> tuple[FilterSpec, str]:
     lo: date = view["date"].min().date() if len(view) else date(2025, 1, 1)
     hi: date = view["date"].max().date() if len(view) else date(2026, 11, 30)
 
@@ -109,17 +136,22 @@ def sidebar_filters(view: pd.DataFrame) -> FilterSpec:
                               key="f_categories", placeholder="Toutes les catégories", format_func=ui.fr_category)
         segs = st.multiselect("Segment client", sorted(view["segment"].dropna().unique()),
                               key="f_segments", placeholder="Tous les segments")
+        compare = st.selectbox("Comparer à", list(COMPARE_LABELS), key="f_compare", format_func=COMPARE_LABELS.__getitem__,
+                               help="Fenêtre utilisée pour les variations, les alertes et l'onglet Comparaison.")
         st.button("Réinitialiser les filtres", on_click=reset_filters, width="stretch")
+        a11y.sidebar_controls()
         sidebar_freshness()
     start, end = (picked if isinstance(picked, tuple) and len(picked) == 2 else (lo, hi))
-    return FilterSpec(start, end, frozenset(cities), frozenset(cats), frozenset(segs))
+    return FilterSpec(start, end, frozenset(cities), frozenset(cats), frozenset(segs)), compare
 
 
 def main() -> None:
     snapshot_id = current_snapshot_id()
     view = load_view(snapshot_id)
-    spec = sidebar_filters(view)
-    ctx = PageContext(apply_filters(view, spec), view, spec, snapshot_id)
+    restore_from_url(view)
+    spec, compare = sidebar_filters(view)
+    share_block(spec, compare)
+    ctx = PageContext(apply_filters(view, spec), view, spec, snapshot_id, compare=compare, warehouse_dir=warehouse_dir())
 
     if ctx.is_demo:
         st.warning("Données de démonstration (mini-fixture) – l'entrepôt n'est pas encore publié.")
@@ -135,6 +167,7 @@ def main() -> None:
             st.Page(page(stores.render), title="Magasins", url_path="stores"),
             st.Page(page(customers.render), title="Clients", url_path="customers"),
             st.Page(page(quality.render), title="Qualité & détail", url_path="quality"),
+            st.Page(page(exports.render), title="Exports", url_path="exports"),
         ]
     )
     nav.run()

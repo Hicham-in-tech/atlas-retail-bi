@@ -1,0 +1,41 @@
+@startuml
+title Signals, comparison and projection - decision flow (v3.1)
+skinparam shadowing false
+start
+:Selection (period + filters) and comparison mode;
+if (comparison = none?) then (yes)
+  :comparison_frame = None\nKPI deltas hidden (tooltip: Comparaison désactivée);
+else (no)
+  :comparison window =\nprevious equal window  or  same dates N-1;
+  if (comparison window has sales?) then (yes)
+    :KPI deltas in %\n(ratios in points);
+  else (no)
+    :deltas = N/A\nexplanation shown (never 0 %);
+  endif
+endif
+partition "detect_alerts" {
+  :revenue change vs comparison;
+  if (<= -25 %) then (critical)
+  elseif (<= -10 %) then (warning)
+  endif
+  :margin rate change (points);
+  :city concentration >= 40 %  -> information;
+  :category margin < floor     -> warning;
+  :lines sold under cost       -> warning if >= 5 %;
+  :last month partial          -> information;
+  :sort: critical, warning, information;
+}
+partition "forecast_revenue" {
+  :history = all dates, same city/category/segment filters;
+  if (complete months >= 6?) then (yes)
+    :least-squares line on last 12 complete months;
+    :3 months ahead + 80 % prediction band (floored at 0);
+    if (objective > 0?) then (yes)
+      :months reached, next month vs objective\n(text, not colour only);
+    endif
+  else (no)
+    :message: not enough history;
+  endif
+}
+stop
+@enduml

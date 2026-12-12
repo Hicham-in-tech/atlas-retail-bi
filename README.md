@@ -13,7 +13,7 @@ and verified by **pytest**.
 > Team of 5 · 15 days · assessed on code, report and live demo.
 
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
-![tests](https://img.shields.io/badge/tests-109%20passing-0aac23)
+![tests](https://img.shields.io/badge/tests-137%20passing-0aac23)
 ![typing](https://img.shields.io/badge/mypy-strict-257de0)
 ![lint](https://img.shields.io/badge/ruff-clean-f47230)
 ![status](https://img.shields.io/badge/progress-day%203--8%20core%20done-f2a600)
@@ -189,7 +189,7 @@ erDiagram
 
 ## Dashboard
 
-Five pages share **one set of global filters** (date range, store city, category, customer segment, reset) and
+Six pages share **one set of global filters** (date range, store city, category, customer segment, reset) and
 **one KPI package**, so the cards, charts and CSV export always agree:
 
 1. **Executive overview**: 8 KPI cards with change vs the prior period, monthly trend, roll-up, MoM / YoY
@@ -209,12 +209,12 @@ src/retail_bi/        core package (no Streamlit import)
   datagen/            deterministic generator
   extract/            Extractor ABC + csv / excel / sqlite / http + raw snapshots
   transform/          normalization, rules, classification, finance
-  analytics/          filters, KPIs, OLAP, formatting
+  analytics/          filters, KPIs, OLAP, formatting, alerts, forecast, exports
   warehouse/          DuckDB build, checks, lock + atomic publish, reader
 dashboard/            app.py (filters, routing) · views/ (one file per page) · components/ (theme, context)
 scripts/              generate_data · serve_api · benchmark · reconcile_export · make_data_dictionary
 tests/                unit · integration · reliability · fixtures/mini (hand-checked expectations)
-docs/                 design docs 01–08, diagrams, project map, Nano Banana mock-up prompts
+docs/                 design docs 01–09, diagrams, project map, Nano Banana mock-up prompts
 notion/               task board import (FR) + team Git guide
 ```
 

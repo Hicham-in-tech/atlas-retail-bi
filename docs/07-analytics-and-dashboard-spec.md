@@ -80,10 +80,11 @@ The previous window has the **same length** and ends the day before `date_from`.
 | **3. Store performance** | Revenue and margin by store city; Region → City → Store drill | Bars + margin line; store comparison table; **City × Category heatmap** with totals row and column |
 | **4. Customer analytics** | Active customers, repeat rate, segment breakdown, top 20 customers, residence vs store-city | Segment donut / bars; repeat rate by month; residence × store-city matrix |
 | **5. Data quality & detail** | Last successful ETL, snapshot ID, reconciliation, rejects by reason, searchable transactions, **CSV export of the filtered rows** | Reconciliation waterfall (raw → −duplicates → −rejected → −cancelled → accepted); reasons bar |
+| **6. Export center** (Hicham) | Printable report, Excel workbook, one CSV per table, rejected lines with the reason in French, publication history | Tables only |
 
 **UX rules.** MAD shown as `1 234 567,89 MAD` (compact `1,23 M MAD` on cards), percentages to 1 decimal, dates as `DD/MM/YYYY`. One fixed category palette and one fixed city palette are shared by all pages. A "Metric definitions" expander sits on each page. The selected period and data freshness appear in the header. No chart renders on an empty frame: show `st.info("No sales match these filters - widen the date range or clear a filter.")` instead.
 
-**Privacy switch.** `dashboard.public_mode = true` in config hides customer names, and hides rejected-row identifiers on page 5 (only counts are shown).
+**Executive page additions (v3.1).** A `Comparer à` select (previous period / same period last year / none) drives every delta, the alerts and the `Comparaison` tab. A « Signaux à surveiller » block lists threshold alerts (revenue drop, margin drop, city concentration, low category margin, loss-making lines, partial month) with adjustable thresholds. A third tab projects revenue three months ahead (linear trend, 80 % band) and tracks an optional monthly objective. The sidebar carries an accessibility panel and a « Partager cette vue » block (the URL holds the filters). Rules and tests: [09](09-features-and-accessibility.md). `dashboard.public_mode = true` in config hides customer names, and hides rejected-row identifiers on page 5 (only counts are shown).
 
 ## 6. Acceptance demo script (rehearse it; it is graded)
 

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -40,6 +41,35 @@ class FilterSpec:
             if values:
                 parts.append(f"{label}: {', '.join(sorted(values))}")
         return " · ".join(parts)
+
+
+def spec_to_params(spec: FilterSpec) -> dict[str, str]:
+    """Compact, human-readable URL parameters (a shareable link restores exactly this selection)."""
+    params = {"du": spec.date_from.isoformat(), "au": spec.date_to.isoformat()}
+    for key, values in (("villes", spec.store_cities), ("cats", spec.categories), ("segs", spec.segments)):
+        if values:
+            params[key] = ",".join(sorted(values))
+    return params
+
+
+def spec_from_params(params: Mapping[str, str], lo: date, hi: date) -> FilterSpec:
+    """Parse URL parameters back into a spec; anything invalid falls back to the full range (never raises)."""
+
+    def parse(key: str, default: date) -> date:
+        try:
+            return date.fromisoformat(params[key])
+        except (KeyError, ValueError):
+            return default
+
+    start = min(max(parse("du", lo), lo), hi)
+    end = min(max(parse("au", hi), lo), hi)
+    if start > end:
+        start, end = lo, hi
+
+    def values(key: str) -> frozenset[str]:
+        return frozenset(v for v in params.get(key, "").split(",") if v)
+
+    return FilterSpec(start, end, values("villes"), values("cats"), values("segs"))
 
 
 def apply_filters(frame: pd.DataFrame, spec: FilterSpec) -> pd.DataFrame:

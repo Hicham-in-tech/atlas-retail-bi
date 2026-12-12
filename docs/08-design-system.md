@@ -99,7 +99,7 @@ These patterns are implemented in `dashboard/components/ui.py` and shown with re
 | Data freshness | Bottom of the sidebar: publication time, quality status, accepted/raw line count. | `app.sidebar_freshness` |
 | Export | Every detail table has a CSV export (`;` separator, UTF-8 with BOM so Excel opens accents correctly). | `st.download_button` |
 | Definitions | A « Définitions des indicateurs » expander on every page, kept word for word in line with `analytics/kpis.py`. | `ui.definitions_expander` |
-| States | Empty selection: info message, no chart. No data published: demo banner. No value: `N/A`. | `EMPTY_MESSAGE` |
+| Comparison | One global `Comparer à` select. Deltas say which window they use (`vs période précédente`, `vs même période N-1`). Ratios compare in points. | `PageContext.comparison_frame()` |: info message, no chart. No data published: demo banner. No value: `N/A`. | `EMPTY_MESSAGE` |
 
 ### Changes from v2
 * Category tokens are also exported as `CAT_ELECTRONICS`, `CAT_FURNITURE`, `CAT_CLOTHING`, `CAT_ACCESSORIES`.

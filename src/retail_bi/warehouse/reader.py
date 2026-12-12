@@ -40,6 +40,37 @@ def read_manifest(warehouse_dir: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def read_publications(warehouse_dir: Path) -> list[dict[str, Any]]:
+    """Publication history (``publications.jsonl``), newest first. Unreadable lines are skipped, never fatal."""
+    path = Path(warehouse_dir) / "publications.jsonl"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    records: list[dict[str, Any]] = []
+    for line in lines:
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            records.append(item)
+    return records[::-1]
+
+
+def read_quality_artifacts(
+    warehouse_dir: Path, manifest: dict[str, Any]
+) -> tuple[dict[str, Any] | None, pd.DataFrame | None]:
+    """The quality report and the rejected sales lines of a snapshot (``None`` when not on disk)."""
+    folder = (Path(warehouse_dir) / str(manifest.get("quality_report", ""))).resolve().parent
+    report_path, rejected_path = folder / "quality_report.json", folder / "rejected_sales.parquet"
+    report: dict[str, Any] | None = None
+    if report_path.is_file():
+        loaded = json.loads(report_path.read_text(encoding="utf-8"))
+        report = loaded if isinstance(loaded, dict) else None
+    rejected = pd.read_parquet(rejected_path) if rejected_path.is_file() else None
+    return report, rejected
+
 class WarehouseReader:
     """``with WarehouseReader(dir) as r: r.sales_view()``: always the snapshot named by ``current.json``."""
 

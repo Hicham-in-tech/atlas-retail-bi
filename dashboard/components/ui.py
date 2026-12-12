@@ -7,11 +7,15 @@ then ``fr_*`` below become thin wrappers over it. Pages never format numbers the
 from __future__ import annotations
 
 from decimal import Decimal
+from html import escape
 
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 import components.theme as theme
+from components import a11y
+from retail_bi.analytics import exports
 from retail_bi.analytics.kpis import Metric
 
 NBSP = " "  # narrow no-break space: French thousands separator
@@ -82,33 +86,10 @@ def fr_metric(metric: Metric, compact: bool = True) -> str:
     return fr_int(metric.value)
 
 
-_CSS = f"""
-<style>
-  html, body, [class*="st-"] {{ font-size: 16px; }}`n  [data-testid="stMetricValue"] {{ font-size: 2.4rem !important; font-weight: 700 !important; }}`n  [data-testid="stMetricValue"], [data-testid="stDataFrame"], .atlas-num {{
-      font-variant-numeric: tabular-nums;
-  }}
-  h1 {{ font-size: 2.1rem !important; font-weight: 700 !important; letter-spacing: -0.01em; }}
-  h2, h3 {{ font-size: 1.35rem !important; font-weight: 600 !important; }}
-  [data-testid="stMetric"] {{
-      background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 14px; padding: 18px 20px;
-  }}
-  [data-testid="stMetricLabel"] p {{ color: {theme.INK_2}; font-size: 1rem; }}`n  [data-testid="stMetricDelta"] {{ font-size: 0.95rem; }}
-  .atlas-badge {{
-      display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.9rem;
-      background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; color: {theme.INK_2};
-  }}
-  .atlas-insight {{
-      border-left: 3px solid {theme.SINGLE}; background: {theme.SURFACE}; padding: 10px 14px;
-      border-radius: 0 10px 10px 0; margin: 6px 0; font-size: 1.05rem;
-  }}
-  .atlas-insight b {{ color: {theme.INK}; }}
-</style>
-"""
-
-
 def inject_css() -> None:
-    st.markdown(_CSS, unsafe_allow_html=True)
-
+    """Stylesheet for the current accessibility preferences (text size, contrast, motion)."""
+    st.markdown(a11y.css(a11y.current(), theme.SURFACE, theme.BORDER, theme.INK, theme.INK_2, theme.SINGLE),
+                unsafe_allow_html=True)
 
 def page_header(finding: str, subtitle: str) -> None:
     """The title states the finding; the subtitle names the scope (period, snapshot)."""
@@ -124,13 +105,45 @@ def kpi_card(column: st.delta_generator.DeltaGenerator, label: str, value: str, 
                   help=help_text if delta is None else None)
 
 
-def chart(fig: go.Figure) -> None:
-    """The only way pages draw a Plotly chart: ``theme=None`` keeps our template (Streamlit's own theme
-    would move the legend over the title and change fonts)."""
+def _patterns() -> dict[str, str]:
+    """Pattern per trace name, for English and French category names."""
+    return {**a11y.PATTERNS, **{CATEGORIES_FR[k]: v for k, v in a11y.PATTERNS.items()}}
+
+
+def chart(fig: go.Figure, *, alt: str | None = None, data: pd.DataFrame | None = None, key: str | None = None) -> None:
+    """The only way pages draw a Plotly chart.
+
+    ``theme=None`` keeps our template (Streamlit's own theme would move the legend over the title).
+    ``alt`` is a text description for screen readers; ``data`` is the table behind the chart, offered in an
+    expander with a CSV download, so every figure is reachable without seeing the graphic.
+    """
+    prefs = a11y.current()
+    a11y.style_figure(fig, prefs, _patterns())
+    if alt:
+        st.markdown(f'<p class="sr-only" role="note">{escape(alt)}</p>', unsafe_allow_html=True)
     st.plotly_chart(fig, theme=None, config=theme.PLOTLY_CONFIG, width="stretch")
+    if data is not None:
+        title = str(fig.layout.title.text or "graphique")
+        with st.expander(f"Voir les données : {title}"):
+            st.dataframe(data, hide_index=True, width="stretch")
+            st.download_button("Télécharger ces données (CSV)", exports.to_csv_fr(data),
+                               file_name=f"{_slug(title)}.csv", mime="text/csv", key=key or f"dl-{_slug(title)}")
 
 
-NO_PRIOR ="Pas de période comparable"
+def _slug(text: str) -> str:
+    return "".join(c if c.isalnum() else "-" for c in text.lower()).strip("-")[:60] or "donnees"
+
+
+_ALERT_LABEL = {"critical": "⛔ Critique", "warning": "⚠ Attention", "info": "ℹ Information"}
+
+
+def alert_box(severity: str, title: str, detail: str) -> None:
+    """Severity is shown with an icon AND a word, never by colour alone."""
+    st.markdown(f'<div class="atlas-alert {escape(severity)}" role="status"><span class="sev">{_ALERT_LABEL.get(severity, severity)}</span>'
+                f"<b>{escape(title)}</b> — {escape(detail)}</div>", unsafe_allow_html=True)
+
+
+NO_PRIOR = "Pas de période comparable"
 
 DEFINITIONS: tuple[tuple[str, str], ...] = (
     ("Chiffre d'affaires net", "Somme des montants nets des lignes acceptées : quantité × prix unitaire × (1 − remise), "
