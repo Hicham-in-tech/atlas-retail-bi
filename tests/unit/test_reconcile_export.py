@@ -33,8 +33,11 @@ def _french_export(view: pd.DataFrame, path: Path) -> Path:
     return path
 
 
-def test_mini_fixture_totals(rec: ModuleType, mini_sales_view: pd.DataFrame, mini_expected: dict, tmp_path: Path) -> None:
-    result = rec.reconcile(rec.read_export(_french_export(mini_sales_view, tmp_path / "export.csv")))
+def test_mini_fixture_totals(
+    rec: ModuleType, mini_sales_view: pd.DataFrame, mini_expected: dict, tmp_path: Path
+) -> None:
+    export = _french_export(mini_sales_view, tmp_path / "export.csv")
+    result = rec.reconcile(rec.read_export(export))
     totals = mini_expected["totals_cents"]
     assert result["net_revenue_cents"] == totals["net_revenue"] == 878460
     assert result["net_revenue_mad"] == "8784.60"
@@ -58,15 +61,17 @@ def test_english_columns_and_comma_separator(rec: ModuleType, tmp_path: Path) ->
 
 def test_identity_failure_is_reported(rec: ModuleType, tmp_path: Path) -> None:
     path = tmp_path / "bad.csv"
-    path.write_text("order_id;customer_id;quantity;net_revenue;cost;gross_profit\nO1;C1;1;10,00;4,00;5,00\n", encoding="utf-8")
+    header = "order_id;customer_id;quantity;net_revenue;cost;gross_profit\n"
+    path.write_text(header + "O1;C1;1;10,00;4,00;5,00\n", encoding="utf-8")
     assert rec.reconcile(rec.read_export(path))["identity_ok"] == 0
     assert rec.main([str(path)]) == 2
 
 
 def test_missing_column_and_bad_amount(rec: ModuleType, tmp_path: Path) -> None:
+    header = "order_id;customer_id;quantity;net_revenue;cost;gross_profit\n"
     path = tmp_path / "x.csv"
     path.write_text("order_id;quantity\nO1;1\n", encoding="utf-8")
     assert rec.main([str(path)]) == 1
-    path.write_text("order_id;customer_id;quantity;net_revenue;cost;gross_profit\nO1;C1;1;abc;1,00;1,00\n", encoding="utf-8")
+    path.write_text(header + "O1;C1;1;abc;1,00;1,00\n", encoding="utf-8")
     assert rec.main([str(path)]) == 1
     assert rec.main([str(tmp_path / "absent.csv")]) == 1
