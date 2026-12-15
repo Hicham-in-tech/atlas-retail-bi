@@ -75,3 +75,4 @@ def test_missing_column_and_bad_amount(rec: ModuleType, tmp_path: Path) -> None:
     path.write_text(header + "O1;C1;1;abc;1,00;1,00\n", encoding="utf-8")
     assert rec.main([str(path)]) == 1
     assert rec.main([str(tmp_path / "absent.csv")]) == 1
+    
