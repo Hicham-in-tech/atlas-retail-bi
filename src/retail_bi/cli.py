@@ -12,7 +12,7 @@ from retail_bi.contracts import DATASETS
 from retail_bi.errors import ConfigError
 from retail_bi.logging_utils import configure_logging
 from retail_bi.models import RunContext
-from retail_bi.pipeline import Pipeline, default_extractors, dev_extractors
+from retail_bi.pipeline import Pipeline, default_extractors
 from retail_bi.warehouse.reader import read_manifest
 
 
@@ -25,7 +25,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     cfg = _load(args)
     ctx = RunContext(cfg)
     configure_logging(cfg.logging.level, cfg.path("logs") / "runs" / f"{ctx.run_id}.jsonl")
-    extractors = dev_extractors(ctx) if args.dev_readers else default_extractors(ctx)
+    extractors = default_extractors(ctx)
     result = Pipeline.standard(extractors).run(ctx)
     print(json.dumps(result.to_dict(), indent=2, default=str))
     if result.ok:
@@ -52,8 +52,6 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="run the ETL once and publish a snapshot on success")
     run.add_argument("--dataset", choices=DATASETS, help="override project.dataset")
-    run.add_argument("--dev-readers", action="store_true",
-                     help="temporary: read xlsx/sqlite/stores.json from disk instead of the real extractors")
     run.set_defaults(func=cmd_run)
     status = sub.add_parser("status", help="print the current snapshot manifest")
     status.set_defaults(func=cmd_status)

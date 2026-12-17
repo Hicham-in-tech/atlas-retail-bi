@@ -20,7 +20,6 @@ import pandas as pd
 from retail_bi.contracts import SOURCE_FILES, Outcome
 from retail_bi.errors import CriticalQualityError, RetailBIError, ValidationError
 from retail_bi.extract import CsvExtractor, ExcelExtractor, Extractor, HttpExtractor, SqliteExtractor, write_snapshot
-from retail_bi.extract.dev_readers import DevExcelExtractor, DevFileStoresExtractor, DevSqliteExtractor
 from retail_bi.logging_utils import get_logger, log_context
 from retail_bi.models import RunContext, RunResult, StageResult
 from retail_bi.quality import QualityReport, Severity, evaluate, write_report
@@ -77,15 +76,6 @@ def default_extractors(ctx: RunContext) -> list[Extractor]:
             ExcelExtractor(src / SOURCE_FILES["products"]),
             SqliteExtractor(src / SOURCE_FILES["customers"]),
             HttpExtractor(cfg.api)]
-
-
-def dev_extractors(ctx: RunContext) -> list[Extractor]:
-    """Temporary plain-file readers (see ``extract/dev_readers.py``) for the three non-CSV sources."""
-    src, cfg = ctx.source_dir, ctx.config
-    return [CsvExtractor(src / SOURCE_FILES["sales"], cfg.extract.csv_chunksize),
-            DevExcelExtractor(src / SOURCE_FILES["products"]),
-            DevSqliteExtractor(src / SOURCE_FILES["customers"]),
-            DevFileStoresExtractor(src / SOURCE_FILES["stores"])]
 
 
 @dataclass

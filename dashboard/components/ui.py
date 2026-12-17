@@ -1,7 +1,6 @@
 """Shared UI building blocks (header, KPI cards, definitions, insights). Owner: Hicham.
 
-French number formats live here only until ``analytics/formatting.py`` (Fatim-Ezzehra) lands;
-then ``fr_*`` below become thin wrappers over it. Pages never format numbers themselves.
+Number formats come from ``analytics/formatting.py``; pages never format numbers themselves.
 """
 
 from __future__ import annotations
@@ -15,43 +14,27 @@ import streamlit as st
 
 import components.theme as theme
 from components import a11y
-from retail_bi.analytics import exports
+from retail_bi.analytics import exports, formatting
 from retail_bi.analytics.kpis import Metric
-
-NBSP = " "  # narrow no-break space: French thousands separator
-
-
-def _num(value: float | Decimal, decimals: int) -> str:
-    text = f"{value:,.{decimals}f}"
-    return text.replace(",", NBSP).replace(".", ",")
 
 
 def fr_int(value: int | Decimal | None) -> str:
-    return "N/A" if value is None else _num(Decimal(value), 0)
+    return formatting.format_count(None if value is None else int(value))
 
 
 def fr_money(value: Decimal | int | None) -> str:
     """Exact amount: ``1 234 567,89 MAD``."""
-    return "N/A" if value is None else f"{_num(Decimal(value), 2)} MAD"
+    return formatting.format_mad(None if value is None else Decimal(value))
 
 
 def fr_compact(value: Decimal | int | None) -> str:
     """Card format: ``1,23 M MAD`` / ``12,5 k MAD`` / exact below 1 000."""
-    if value is None:
-        return "N/A"
-    v = Decimal(value)
-    if abs(v) >= 1_000_000:
-        return f"{_num(v / 1_000_000, 2)} M MAD"
-    if abs(v) >= 1_000:
-        return f"{_num(v / 1_000, 1)} k MAD"
-    return fr_money(v)
+    return formatting.format_compact_mad(None if value is None else Decimal(value))
 
 
 def fr_pct(value: Decimal | float | None, signed: bool = False) -> str:
-    if value is None:
-        return "N/A"
-    text = _num(Decimal(str(value)), 1)
-    return f"+{text} %" if signed and Decimal(str(value)) > 0 else f"{text} %"
+    text = formatting.format_pct(value)
+    return f"+{text}" if signed and value is not None and Decimal(str(value)) > 0 else text
 
 
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
@@ -72,6 +55,21 @@ CATEGORIES_FR = {"Electronics": "Électronique", "Furniture": "Mobilier", "Cloth
                  "Accessories": "Accessoires"}
 
 
+SEGMENTS_FR = {"Consumer": "Particuliers", "Small Business": "Petites entreprises", "Corporate": "Grandes entreprises"}
+REASONS_FR = {
+    "INVALID_QUANTITY": "Quantité invalide", "KEY_CONFLICT": "Conflit de clé", "INVALID_DISCOUNT": "Remise invalide",
+    "MISSING_DATE": "Date manquante", "ORDER_INCOHERENT": "Commande incohérente", "UNKNOWN_PRODUCT": "Produit inconnu",
+    "UNKNOWN_CUSTOMER": "Client inconnu", "UNKNOWN_STORE": "Magasin inconnu", "INVALID_DATE": "Date invalide",
+    "INVALID_PRICE": "Prix invalide", "INVALID_STATUS": "Statut invalide", "DATE_OUT_OF_RANGE": "Date hors période",
+    "MISSING_REQUIRED": "Identifiant manquant", "INVALID_ID_FORMAT": "Identifiant mal formé",
+}
+WARNINGS_FR = {"reject_rate": "taux de rejet élevé", "cancel_rate": "taux d'annulation inhabituel"}
+
+
+def fr_segment(name: str) -> str:
+    return SEGMENTS_FR.get(name, name)
+
+
 def fr_category(name: str) -> str:
     return CATEGORIES_FR.get(name, name)
 
@@ -88,7 +86,8 @@ def fr_metric(metric: Metric, compact: bool = True) -> str:
 
 def inject_css() -> None:
     """Stylesheet for the current accessibility preferences (text size, contrast, motion)."""
-    st.markdown(a11y.css(a11y.current(), theme.SURFACE, theme.BORDER, theme.INK, theme.INK_2, theme.SINGLE),
+    st.markdown(a11y.css(a11y.current(), theme.SURFACE, theme.BORDER, theme.INK, theme.INK_2, theme.SINGLE,
+                         theme.SOFT, theme.ACCENT),
                 unsafe_allow_html=True)
 
 def page_header(finding: str, subtitle: str) -> None:
@@ -98,9 +97,9 @@ def page_header(finding: str, subtitle: str) -> None:
 
 
 def kpi_card(column: st.delta_generator.DeltaGenerator, label: str, value: str, delta: str | None,
-             help_text: str | None = None, inverse: bool = False) -> None:
+             help_text: str | None = None, inverse: bool = False, hero: bool = False) -> None:
     """One KPI card. No delta (and a tooltip) when the prior period is not comparable."""
-    with column:
+    with column, st.container(key="kpi_hero" if hero else None):
         st.metric(label, value, delta, delta_color="inverse" if inverse else "normal",
                   help=help_text if delta is None else None)
 

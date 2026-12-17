@@ -39,7 +39,7 @@ def _tables(ctx: PageContext, series: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "Mensuel": datasets.monthly_table(series), "Catégories": datasets.category_table(ctx.frame),
         "Villes": datasets.city_table(ctx.frame), "Magasins": datasets.store_table(ctx.frame),
         "Segments": datasets.segment_table(ctx.frame), "Produits": datasets.product_table(ctx.frame),
-        "Clients (top 100)": datasets.customer_table(ctx.frame),
+        "Clients (top 100)": datasets.customer_table(ctx.frame).drop(columns=["Client"] if ctx.public_mode else []),
     }
 
 
@@ -80,7 +80,7 @@ def _file_cards(ctx: PageContext, series: pd.DataFrame, tables: dict[str, pd.Dat
         with cols[i % 4]:
             if name == "Lignes de vente":
                 st.download_button(f"{name} ({len(ctx.frame):,} lignes)".replace(",", " "),
-                                   lambda: exports.to_csv_fr(datasets.sales_lines(ctx.frame)),
+                                   lambda: exports.to_csv_fr(datasets.sales_lines(ctx.frame, public=ctx.public_mode)),
                                    file_name=f"lignes_vente_{stamp}.csv", mime="text/csv", key="dl_lines", width="stretch")
             else:
                 st.download_button(name, exports.to_csv_fr(tables[name]), file_name=f"{name.split(' ')[0].lower()}_{stamp}.csv",
@@ -103,6 +103,8 @@ def _quality_section(ctx: PageContext) -> None:
         reasons = pd.DataFrame([{"Motif": REASONS.get(k, k), "Code": k, "Lignes": v} for k, v in report["rejected_by_reason"].items()])
         st.dataframe(reasons, hide_index=True, width="stretch")
     if rejected is not None:
+        if ctx.public_mode:
+            rejected = rejected.drop(columns=["line_id", "order_id", "customer_id"], errors="ignore")
         out = rejected.assign(motif=rejected["reason_code"].map(lambda c: REASONS.get(c, c)))
         st.download_button(f"Télécharger les {len(out):,} lignes rejetées (CSV)".replace(",", " "), exports.to_csv_fr(out),
                            file_name=f"lignes_rejetees_{manifest['snapshot_id']}.csv", mime="text/csv", key="dl_rejected")

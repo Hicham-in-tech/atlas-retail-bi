@@ -58,7 +58,7 @@ def takeaways(frame: pd.DataFrame, series: pd.DataFrame) -> list[str]:
                      f"la moins rentable : {ui.fr_category(margin.index[-1])} ({ui.fr_pct(margin.iloc[-1])}).")
     seg = _by(frame, "segment", "net_revenue_cents")
     if len(seg) >= 2:
-        notes.append(f"<b>Segment moteur</b> : {seg.index[0]} réalise "
+        notes.append(f"<b>Segment moteur</b> : {ui.fr_segment(seg.index[0])} réalise "
                      f"{ui.fr_pct(Decimal(int(seg.iloc[0])) * 100 / Decimal(int(seg.sum())))} du chiffre d'affaires.")
     return notes
 
@@ -185,7 +185,7 @@ def _kpi_cards(ctx: PageContext, kpis: dict[str, Metric], prior: dict[str, Metri
         for col, key in zip(st.columns(4), row, strict=True):
             delta = kpi_delta(ctx.compare, key, kpis, prior)
             hint = "Comparaison désactivée" if prior is None else ui.NO_PRIOR
-            ui.kpi_card(col, LABELS[key], ui.fr_metric(kpis[key]), delta, hint)
+            ui.kpi_card(col, LABELS[key], ui.fr_metric(kpis[key]), delta, hint, hero=key == "net_revenue")
 
 
 def _alerts(ctx: PageContext, comparison: pd.DataFrame | None, series: pd.DataFrame) -> list[tuple[str, str, str]]:

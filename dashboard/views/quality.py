@@ -43,7 +43,7 @@ def _gate(ctx: PageContext, manifest: dict) -> None:
     published = datetime.fromisoformat(str(manifest["published_at"])).astimezone()
     warnings = manifest.get("warnings", [])
     ui.alert_box("warning" if warnings else "info", "Contrôle qualité réussi" + (" avec avertissements" if warnings else ""),
-                 f"publié le {published:%d/%m/%Y à %H:%M}" + (f" · {', '.join(warnings)}" if warnings else ""))
+                 f"publié le {published:%d/%m/%Y à %H:%M}" + (f" · {', '.join(ui.WARNINGS_FR.get(w, w) for w in warnings)}" if warnings else ""))
 
     steps = [("Lignes reçues", rec["raw_lines"], "absolute"), ("Doublons", -rec["duplicate_removed"], "relative"),
              ("Rejetées", -rec["rejected"], "relative"), ("Annulées", -rec["cancelled"], "relative"),
@@ -61,6 +61,7 @@ def _gate(ctx: PageContext, manifest: dict) -> None:
 
     if report and report.get("rejected_by_reason"):
         reasons = pd.DataFrame(sorted(report["rejected_by_reason"].items(), key=lambda kv: kv[1]), columns=["Motif", "Lignes"])
+        reasons["Motif"] = reasons["Motif"].map(lambda code: ui.REASONS_FR.get(code, code))
         fig = go.Figure(go.Bar(x=reasons["Lignes"], y=reasons["Motif"], orientation="h", marker_color=theme.SINGLE))
         fig.update_layout(title="Rejets par motif", height=max(320, 34 * len(reasons) + 120), showlegend=False)
         ui.chart(fig, data=reasons.iloc[::-1], alt="Nombre de lignes rejetées pour chaque motif.")

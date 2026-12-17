@@ -13,10 +13,10 @@ and verified by **pytest**.
 > Team of 5 · 15 days · assessed on code, report and live demo.
 
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
-![tests](https://img.shields.io/badge/tests-137%20passing-0aac23)
+![tests](https://img.shields.io/badge/tests-158%20passing-0aac23)
 ![typing](https://img.shields.io/badge/mypy-strict-257de0)
 ![lint](https://img.shields.io/badge/ruff-clean-f47230)
-![status](https://img.shields.io/badge/progress-day%203--8%20core%20done-f2a600)
+![status](https://img.shields.io/badge/progress-code%20complete-0aac23)
 
 ---
 
@@ -74,14 +74,14 @@ Detailed PlantUML diagrams (system, ETL sequence, star schema, deployment, recor
 
 | Area | State |
 |---|---|
-| Design docs v2, 6 diagrams, design system | ✅ done |
-| Config, contracts, errors, structured logging, exact money | ✅ day 1 |
-| Generator (stores, products, customers), extractor ABC, chunked CSV, immutable snapshots | ✅ day 2 |
-| Line finance, global filters, 9 KPIs, writer lock + atomic publish, dashboard shell | ✅ day 2 |
-| Sales generator + anomalies + oracle, classification, quality gate | ✅ core done (verified against the oracle) |
-| Excel / SQLite / HTTP extractors, stores API | ⏳ team tracks, days 3–5 |
-| DuckDB build & publish, pipeline CLI, Prefect flow, executive page | ✅ core done |
-| OLAP, five dashboard pages, benchmark, report | ⏳ days 4–14 |
+| Generator, four extractors, stores API, classification, quality gate | ✅ |
+| DuckDB warehouse, atomic publication, CLI, Prefect flow | ✅ |
+| Six dashboard pages, exports, accessibility panel | ✅ |
+| Export reconciliation, benchmark, data dictionary | ✅ |
+| Deployment files (`Dockerfile`, `scripts/bootstrap.py`) | ✅ bootstrap tested; Docker image not built yet |
+| Technical report, slides, rehearsal | ⏳ team |
+
+Who produced what is recorded in [`reports/contribution_log.md`](reports/contribution_log.md).
 
 ## Quick start
 
@@ -96,30 +96,38 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 Copy-Item config\config.example.toml config\config.toml   # optional local overrides
-pytest                                                      # 109 tests, about 30 s
+pytest                                                      # 158 tests, about 1 min
+python scripts/bootstrap.py                                 # generate data and publish the warehouse
+streamlit run dashboard/app.py
 ```
 
 ## Commands
 
-**Available now**
-
 | Purpose | Command |
 |---|---|
-| Run the tests | `pytest` (quick loop: `pytest -m "not slow"`) |
-| Lint / types | `ruff check .` · `mypy` |
-| Generate source data (clean / dirty / corrupt, about 60,000 lines each) | `python scripts/generate_data.py --seed 2026 --output data/source` (`--orders 3000` for a small set) |
-| ETL once | `python -m retail_bi run --dataset dirty --dev-readers` (`--dev-readers` is temporary until the Excel/SQLite/HTTP extractors merge) |
-| Controlled failure (gate stops, old snapshot kept) | `python -m retail_bi run --dataset corrupt --dev-readers` |
+| Everything on a fresh clone (data, stores API, ETL) | `python scripts/bootstrap.py` (`--force` to reload) |
+| Run the tests / lint / types | `pytest` · `ruff check .` · `mypy` |
+| Generate source data | `python scripts/generate_data.py --seed 2026 --output data/source` |
+| Stores API (needed by the two commands below, in another terminal) | `python scripts/serve_api.py --dataset dirty --port 8000` |
+| ETL once | `python -m retail_bi run --dataset dirty` |
+| Controlled failure (gate stops, old snapshot kept) | `python -m retail_bi run --dataset corrupt` |
 | Published snapshot | `python -m retail_bi status` |
-| Orchestrated run / daily schedule | `python -m retail_bi.orchestration --dev-readers run` · `python -m retail_bi.orchestration serve` |
-| Dashboard (reads the published warehouse; demo data when nothing is published) | `streamlit run dashboard/app.py` |
+| Orchestrated run / daily schedule | `python -m retail_bi.orchestration run` · `python -m retail_bi.orchestration serve` |
+| Dashboard | `streamlit run dashboard/app.py` |
+| Check an exported CSV against the KPI cards | `python scripts/reconcile_export.py export.csv` |
+| Benchmark / data dictionary | `python scripts/benchmark.py` · `python scripts/make_data_dictionary.py` |
 
-**Planned**: each command is added here when it lands.
+## Deployment
 
-| Purpose | Command |
-|---|---|
-| Stores API | `python scripts/serve_api.py --dataset dirty --port 8000` |
-| Benchmark | `python scripts/benchmark.py --sizes 50000 250000 --repeat 5` |
+```bash
+docker build -t atlas-retail-bi .
+docker run -p 8501:8501 atlas-retail-bi
+```
+
+The container generates the synthetic data, loads the warehouse, then serves the dashboard on port 8501
+(`PORT` overrides it). It runs with `public_mode` on, which hides customer names and row identifiers.
+There is **no authentication**: put it behind a login before exposing it on the internet, and never load real
+customer data.
 
 Configuration lives in [`config/config.example.toml`](config/config.example.toml). Values can be overridden with
 `RETAIL_BI__SECTION__KEY` environment variables or CLI flags, and no path in the code is absolute.
@@ -198,7 +206,7 @@ Six pages share **one set of global filters** (date range, store city, category,
 4. **Customer analytics**: active customers, repeat rate, segments, top customers, residence vs store city
 5. **Data quality & detail**: reconciliation waterfall, rejects by reason, searchable rows, CSV export
 
-Visual rules (validated colour-blind-safe palette, French number formats, layout) are in
+Visual rules (colour-blind-safe Okabe-Ito categories, French number formats, layout) are in
 [`docs/08-design-system.md`](docs/08-design-system.md).
 
 ## Repository layout
@@ -211,8 +219,8 @@ src/retail_bi/        core package (no Streamlit import)
   transform/          normalization, rules, classification, finance
   analytics/          filters, KPIs, OLAP, formatting, alerts, forecast, exports
   warehouse/          DuckDB build, checks, lock + atomic publish, reader
-dashboard/            app.py (filters, routing) · views/ (one file per page) · components/ (theme, context)
-scripts/              generate_data · serve_api · benchmark · reconcile_export · make_data_dictionary
+dashboard/            app.py (filters, routing) · views/ (one file per page) · components/ · static/ (Manrope font)
+scripts/              bootstrap · generate_data · serve_api · benchmark · reconcile_export · make_data_dictionary
 tests/                unit · integration · reliability · fixtures/mini (hand-checked expectations)
 docs/                 design docs 01–09, diagrams, project map, Nano Banana mock-up prompts
 notion/               task board import (FR) + team Git guide
@@ -228,7 +236,7 @@ notion/               task board import (FR) + team Git guide
 | Fatim-Ezzehra | `fatim-ezzehra` | Formatting, OLAP operations, Products page |
 | Sara | `sara` | Export reconciliation, benchmark, Data-quality page, contribution log |
 
-- **One owner per file.** Each member's files already exist as stubs with instructions, so branches never conflict.
+- **One owner per file.** Each task has its own files, so branches do not conflict.
 - Shared files (`pyproject.toml`, `contracts.py`, `config.py`, `dashboard/app.py`) are changed only by Hicham.
 - Work on your branch → `pytest`, `ruff check .`, `mypy` → push → open a pull request to `main`, which Hicham reviews and merges.
 - Daily commands (in French): [`notion/GUIDE-NOTION-ET-GIT.md`](notion/GUIDE-NOTION-ET-GIT.md).
@@ -249,7 +257,7 @@ notion/               task board import (FR) + team Git guide
 
 All data is **synthetic**. Business patterns (e.g. a November peak, low-margin accessories) are planted by the
 generator, and the report says so. Everything runs locally with no paid service or credentials. The design is
-not meant for real customer data or public hosting.
+not meant for real customer data, and it has no authentication.
 
 ## AI assistance
 

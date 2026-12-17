@@ -13,24 +13,28 @@ The audience is a **retail executive**, who reads in seconds and acts on the res
 
 ## 2. Colour tokens
 
+Visual language (v4), shared with the team's timetable application: white page, near-black ink, soft grey
+fills, thin rules, **one yellow accent**, Manrope with heavy headings, navigation bar on top.
+
 | Role | Token | Value |
 |---|---|---|
-| Page background | `PAGE` | `#f9f9f9` |
-| Card / chart surface | `SURFACE` | `#ffffff` |
-| Primary text | `INK` | `#191919` |
-| Secondary text (axes, legends, captions) | `INK_2` | `#666666` |
-| Gridline / axis | `GRID` / `AXIS` | `#e7e7e7` / `#c2c2c2` |
-| Primary accent (buttons, single-series charts) | `SINGLE` | `#257de0` |
+| Page and chart background | `PAGE` / `SURFACE` | `#ffffff` |
+| Card fill, sidebar | `SOFT` | `#f4f6f8` |
+| Borders | `BORDER` | `#e3e6ea` |
+| Primary text, active navigation, buttons | `INK` | `#101418` |
+| Secondary text | `INK_2` | `#5b6573` |
+| Accent (headline KPI, insight rule): highlights only, always with ink text | `ACCENT` | `#ffd84a` |
+| Single-series charts | `SINGLE` | `#2f5fd0` |
 
-### Categories (validated palette)
-| Category | Colour | Scatter symbol |
-|---|---|---|
-| Electronics | `#257de0` blue | circle |
-| Furniture | `#f47230` orange | square |
-| Clothing | `#00b894` aqua | diamond |
-| Accessories | `#f2a600` yellow | triangle |
+### Categories (from the Okabe-Ito colour-blind-safe set)
+| Category | Colour | Scatter symbol | Pattern (accessibility panel) |
+|---|---|---|---|
+| Electronics | `#0072b2` blue | circle | `/` |
+| Furniture | `#d55e00` vermilion | square | `x` |
+| Clothing | `#009e73` green | diamond | `.` |
+| Accessories | `#e69f00` orange | triangle | `+` |
 
-These four colours passed the colour-blindness check: the worst adjacent CVD ΔE is 11.8 (target ≥ 8) and the worst normal-vision ΔE is 23.8 (floor 15). Three of them sit below 3:1 contrast on white, so **every category chart must carry direct labels or offer a table view**. In scatter plots, use the symbol as a second encoding as well.
+Colour is never the only cue: category charts carry a legend and a data table, scatter plots also use symbols.
 
 ### Other scales
 * **Sequential** (City × Category heatmap): one blue ramp, light to dark (`SEQUENTIAL`, 7 steps). The lightest step means "near zero".
@@ -40,7 +44,7 @@ These four colours passed the colour-blindness check: the worst adjacent CVD ΔE
 
 ## 3. Typography and numbers
 
-* System sans everywhere (`system-ui, Segoe UI, Roboto`). No serif and no display face.
+* Manrope everywhere, served from `dashboard/static` (OFL licence alongside), with `Segoe UI` / system sans as fallback.
 * Page title 28 px, section title 18 px, body 15–16 px, captions 13 px. Nothing smaller than 12 px.
 * French formats, all produced by `analytics/formatting.py`:
 
