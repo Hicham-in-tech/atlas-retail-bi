@@ -1,5 +1,5 @@
 Jalon,Jour,Statut,Preuve attendue,Responsable
-"CP1 – Quatre sources extraites en Parquet brut",4,À faire,"data/raw/<run_id>/ contient sales, products, customers, stores + <source>.meta.json",Hicham
+"CP1 – Quatre sources extraites en Parquet brut",4,Terminé,"data/raw/<run_id>/ contient sales, products, customers, stores + <source>.meta.json",Hicham
 "CP2 – Run dirty = oracle au centime ; entrepôt publié",8,Terminé,"test_dirty_vs_oracle vert ; current.json ; rerun = même empreinte",Hicham
 "CP3 – Gel des fonctionnalités ; 5 pages ; démo répétée",12,À faire,"Démo d'acceptation sans erreur ; captures",Tous
 "CP4 – Clone propre + soutenance",15,À faire,"README exécuté sur un autre PC ; rapport PDF ; slides ; journal",Tous

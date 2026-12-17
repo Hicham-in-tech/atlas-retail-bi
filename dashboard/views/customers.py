@@ -28,7 +28,7 @@ def render(ctx: PageContext) -> None:
                                    average_order_value(ctx.frame)), strict=True):
         ui.kpi_card(col, label, ui.fr_metric(metric), None)
 
-    buyers = ctx.frame.groupby("segment")["customer_id"].nunique().reindex(segments["Segment"])
+    buyers = ctx.frame.groupby("segment")["customer_id"].nunique().rename(index=ui.fr_segment).reindex(segments["Segment"])
     left, right = st.columns(2)
     for col, title, values, unit in (
         (left, "Chiffre d'affaires par segment (MAD)", segments[datasets.REVENUE], "MAD"),

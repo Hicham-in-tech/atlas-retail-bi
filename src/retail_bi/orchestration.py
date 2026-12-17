@@ -35,7 +35,6 @@ from retail_bi.pipeline import (
     TransformStage,
     ValidateStage,
     default_extractors,
-    dev_extractors,
     record_run,
 )
 
@@ -82,12 +81,12 @@ def load_task(stage: Stage, ctx: RunContext, state: PipelineState) -> StageResul
 
 
 @flow(name=FLOW_NAME, log_prints=True)
-def etl_flow(config_path: str | None = None, dataset: str | None = None, dev_readers: bool = False) -> dict[str, Any]:
+def etl_flow(config_path: str | None = None, dataset: str | None = None) -> dict[str, Any]:
     """One ETL run. Returns the run summary; raises when a stage fails so Prefect shows the run as Failed."""
     cfg = _config(config_path, dataset)
     ctx = RunContext(cfg)
     configure_logging(cfg.logging.level, cfg.path("logs") / "runs" / f"{ctx.run_id}.jsonl")
-    extractors = dev_extractors(ctx) if dev_readers else default_extractors(ctx)
+    extractors = default_extractors(ctx)
     stages: Sequence[tuple[Any, Stage]] = (
         (extract_task, ExtractStage(extractors)), (transform_task, TransformStage()),
         (validate_task, ValidateStage()), (load_task, LoadStage()),
@@ -115,30 +114,29 @@ def _config(config_path: str | None, dataset: str | None) -> AppConfig:
     return load_config(Path(config_path) if config_path else None, overrides=overrides)
 
 
-def serve(config_path: str | None = None, dev_readers: bool = False) -> None:
+def serve(config_path: str | None = None) -> None:
     """Long-lived process: registers the flow with the daily cron from ``[schedule]`` and runs it on time."""
     cfg = _config(config_path, None)
     schedule = Cron(cfg.schedule.cron, timezone=cfg.schedule.timezone)
     etl_flow.serve(
         name="atlas-daily", schedules=[schedule], tags=[WRITER_TAG],
-        parameters={"config_path": config_path, "dev_readers": dev_readers},
+        parameters={"config_path": config_path},
     )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="retail_bi.orchestration")
     parser.add_argument("--config", default=None)
-    parser.add_argument("--dev-readers", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="one run through Prefect")
     run.add_argument("--dataset", default=None)
     sub.add_parser("serve", help="serve the flow with its daily schedule")
     args = parser.parse_args(argv)
     if args.command == "serve":
-        serve(args.config, args.dev_readers)
+        serve(args.config)
         return 0
     try:
-        etl_flow(args.config, args.dataset, args.dev_readers)
+        etl_flow(args.config, args.dataset)
     except RetailBIError as exc:
         print(f"FAILED  {exc}", file=sys.stderr)
         return 1

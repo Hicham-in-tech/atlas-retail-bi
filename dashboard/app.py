@@ -135,7 +135,7 @@ def sidebar_filters(view: pd.DataFrame) -> tuple[FilterSpec, str]:
         cats = st.multiselect("Catégorie", sorted(view["category"].dropna().unique()),
                               key="f_categories", placeholder="Toutes les catégories", format_func=ui.fr_category)
         segs = st.multiselect("Segment client", sorted(view["segment"].dropna().unique()),
-                              key="f_segments", placeholder="Tous les segments")
+                              key="f_segments", placeholder="Tous les segments", format_func=ui.fr_segment)
         compare = st.selectbox("Comparer à", list(COMPARE_LABELS), key="f_compare", format_func=COMPARE_LABELS.__getitem__,
                                help="Fenêtre utilisée pour les variations, les alertes et l'onglet Comparaison.")
         st.button("Réinitialiser les filtres", on_click=reset_filters, width="stretch")
@@ -151,7 +151,8 @@ def main() -> None:
     restore_from_url(view)
     spec, compare = sidebar_filters(view)
     share_block(spec, compare)
-    ctx = PageContext(apply_filters(view, spec), view, spec, snapshot_id, compare=compare, warehouse_dir=warehouse_dir())
+    ctx = PageContext(apply_filters(view, spec), view, spec, snapshot_id, compare=compare, warehouse_dir=warehouse_dir(),
+                      public_mode=load_config().dashboard.public_mode)
 
     if ctx.is_demo:
         st.warning("Données de démonstration (mini-fixture) – l'entrepôt n'est pas encore publié.")
@@ -168,7 +169,8 @@ def main() -> None:
             st.Page(page(customers.render), title="Clients", url_path="customers"),
             st.Page(page(quality.render), title="Qualité & détail", url_path="quality"),
             st.Page(page(exports.render), title="Exports", url_path="exports"),
-        ]
+        ],
+        position="top",
     )
     nav.run()
 

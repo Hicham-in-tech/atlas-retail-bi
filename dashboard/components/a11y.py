@@ -43,7 +43,7 @@ def sidebar_controls() -> None:
         st.caption("Chaque graphique a une description et un tableau de données (« Voir les données »).")
 
 
-def css(prefs: Prefs, surface: str, border: str, ink: str, ink_2: str, accent: str) -> str:
+def css(prefs: Prefs, surface: str, border: str, ink: str, ink_2: str, accent: str, soft: str, highlight: str) -> str:
     """The whole stylesheet (one place): base typography, cards, insights, alerts, focus ring, preferences."""
     contrast = prefs.high_contrast
     ink_main, ink_muted = ("#000000", "#1a1a1a") if contrast else (ink, ink_2)
@@ -55,17 +55,22 @@ def css(prefs: Prefs, surface: str, border: str, ink: str, ink_2: str, accent: s
 <style>
   html {{ font-size: {prefs.text_px}px; }}
   body, [data-testid="stAppViewContainer"] {{ color: {ink_main}; }}
-  [data-testid="stMetricValue"] {{ font-size: 2.4rem !important; font-weight: 700 !important; }}
+  [data-testid="stMetricValue"] {{ font-size: 2rem !important; font-weight: 800 !important; white-space: nowrap; }}
+  [data-testid="stMetricDelta"] > div {{ white-space: normal !important; }}
   [data-testid="stMetricValue"], [data-testid="stDataFrame"], .atlas-num {{ font-variant-numeric: tabular-nums; }}
-  h1 {{ font-size: 2.1rem !important; font-weight: 700 !important; letter-spacing: -0.01em; }}
+  h1 {{ font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -0.01em; }}
   h2, h3 {{ font-size: 1.35rem !important; font-weight: 600 !important; }}
-  [data-testid="stMetric"] {{ background: {surface}; border: {2 if contrast else 1}px solid {line}; border-radius: 14px; padding: 18px 20px; }}
+  [data-testid="stMetric"] {{ background: {soft}; border: {2 if contrast else 1}px solid {line if contrast else soft}; border-radius: 10px; padding: 18px 20px; }}
+  [class*="st-key-kpi_hero"] [data-testid="stMetric"] {{ background: {highlight}; }}
+  [class*="st-key-kpi_hero"] [data-testid="stMetricLabel"] p {{ color: {ink_main}; font-weight: 600; }}
+  .stButton button, .stDownloadButton button {{ font-weight: 700; border-radius: 8px; }}
   [data-testid="stMetricLabel"] p {{ color: {ink_muted}; font-size: 1rem; }}
   [data-testid="stMetricDelta"] {{ font-size: 0.95rem; }}
-  [data-testid="stCaptionContainer"], .stCaption {{ color: {ink_muted}; }}
+  [data-testid="stCaptionContainer"], .stCaption {{ color: {ink_muted}; opacity: 1 !important; }}
+  [data-testid="stCaptionContainer"] p {{ color: {ink_muted} !important; }}
   .atlas-badge {{ display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.9rem;
       background: {surface}; border: 1px solid {line}; color: {ink_muted}; }}
-  .atlas-insight {{ border-left: 4px solid {accent}; background: {surface}; padding: 10px 14px; border-radius: 0 10px 10px 0;
+  .atlas-insight {{ border-left: 6px solid {highlight}; background: {surface}; padding: 10px 14px; border-radius: 0 10px 10px 0;
       margin: 6px 0; font-size: 1.05rem; border-top: 1px solid {line}; border-right: 1px solid {line}; border-bottom: 1px solid {line}; }}
   .atlas-insight b {{ color: {ink_main}; }}
   .atlas-alert {{ border: {2 if contrast else 1}px solid {line}; border-left-width: 6px; border-radius: 0 10px 10px 0;

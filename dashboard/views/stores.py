@@ -34,7 +34,8 @@ def render(ctx: PageContext) -> None:
                     line=dict(color=theme.ACCENT_LINE, width=3), secondary_y=True)
     fig.update_layout(title="Chiffre d'affaires et taux de marge par ville", height=460)
     fig.update_yaxes(tickformat=".2s", secondary_y=False)
-    fig.update_yaxes(title_text="Marge (%)", rangemode="tozero", showgrid=False, secondary_y=True)
+    fig.update_yaxes(title_text="Marge (%)", range=[0, float(cities["Taux de marge (%)"].max()) * 1.25], dtick=10, tickformat=".0f",
+                     showgrid=False, secondary_y=True)
     ui.chart(fig, data=cities, alt="Barres du chiffre d'affaires par ville et ligne du taux de marge.")
 
     st.subheader("Explorer : Région → Ville → Magasin")

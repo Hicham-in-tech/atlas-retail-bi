@@ -57,7 +57,9 @@ def category_table(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def segment_table(frame: pd.DataFrame) -> pd.DataFrame:
-    return _finish(_summary(frame, ["segment"]), {"segment": "Segment"},
+    out = _summary(frame, ["segment"])
+    out["segment"] = out["segment"].map(ui.fr_segment)
+    return _finish(out, {"segment": "Segment"},
                    [REVENUE, "Part du CA (%)", "Taux de marge (%)", "Commandes", "Panier moyen (MAD)"])
 
 
@@ -70,6 +72,7 @@ def product_table(frame: pd.DataFrame) -> pd.DataFrame:
 
 def customer_table(frame: pd.DataFrame, top: int = 100) -> pd.DataFrame:
     out = _summary(frame, ["customer_id", "customer_name", "segment"]).head(top)
+    out["segment"] = out["segment"].map(ui.fr_segment)
     return _finish(out, {"customer_id": "Réf.", "customer_name": "Client", "segment": "Segment"},
                    [REVENUE, "Commandes", "Panier moyen (MAD)"])
 
@@ -94,7 +97,7 @@ def sales_lines(frame: pd.DataFrame, public: bool = False) -> pd.DataFrame:
         "Ligne": frame["line_id"], "Commande": frame["order_id"], "Date": frame["date"].dt.strftime("%d/%m/%Y"),
         "Magasin": frame["store_name"], "Ville": frame["store_city"], "Produit": frame["product_name"],
         "Catégorie": frame["category"].map(ui.fr_category), "customer_id": frame["customer_id"],
-        "Client": frame["customer_name"], "Segment": frame["segment"], "Quantité": frame["quantity"],
+        "Client": frame["customer_name"], "Segment": frame["segment"].map(ui.fr_segment), "Quantité": frame["quantity"],
     })
     if "unit_price_cents" in frame:  # absent from the demo view
         out["Prix unitaire (MAD)"] = _mad(frame["unit_price_cents"])

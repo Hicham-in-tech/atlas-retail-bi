@@ -11,21 +11,23 @@ import plotly.graph_objects as go
 import plotly.io as pio
 
 # --- surfaces and inks ---------------------------------------------------------------------------
-PAGE = "#f9f9f9"
+PAGE = "#ffffff"
 SURFACE = "#ffffff"
-INK = "#191919"
-INK_2 = "#666666"  # axis ticks/titles, legends, captions
-GRID = "#e7e7e7"
-AXIS = "#c2c2c2"
-BORDER = "rgba(11,11,11,0.10)"
-FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+INK = "#101418"
+INK_2 = "#5b6573"  # axis ticks/titles, legends, captions
+GRID = "#eef0f3"
+AXIS = "#c9ced5"
+BORDER = "#e3e6ea"
+SOFT = "#f4f6f8"  # card fill
+ACCENT = "#ffd84a"  # the one yellow accent: highlights only, always with ink text
+FONT = 'Manrope, "Segoe UI", system-ui, sans-serif'
 
 # --- categorical: product categories (fixed order, validated) ------------------------------------
 CATEGORY_COLORS: dict[str, str] = {
-    "Electronics": "#257de0",  # blue
-    "Furniture": "#f47230",  # orange
-    "Clothing": "#00b894",  # aqua
-    "Accessories": "#f2a600",  # yellow
+    "Electronics": "#0072b2",  # blue (Okabe-Ito colour-blind-safe set)
+    "Furniture": "#d55e00",  # vermilion
+    "Clothing": "#009e73",  # green
+    "Accessories": "#e69f00",  # orange
 }
 CAT_ELECTRONICS, CAT_FURNITURE, CAT_CLOTHING, CAT_ACCESSORIES = CATEGORY_COLORS.values()
 CATEGORY_ORDER = list(CATEGORY_COLORS)
@@ -36,8 +38,8 @@ CATEGORY_SYMBOLS: dict[str, str] = {
 
 # Cities and segments are NOT colour-encoded (bars in one neutral hue + direct labels), so the
 # four category hues keep one meaning across the whole app.
-SINGLE = "#257de0"  # one-series charts (revenue trend, city bars)
-SECOND = "#1757ac"  # second measure in a paired chart (e.g. gross profit next to revenue)
+SINGLE = "#2f5fd0"  # one-series charts (revenue trend, city bars)
+SECOND = "#101418"  # second measure in a paired chart (e.g. gross profit next to revenue)
 
 # --- sequential (heatmap, magnitude): one hue, light -> dark -------------------------------------
 SEQUENTIAL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]

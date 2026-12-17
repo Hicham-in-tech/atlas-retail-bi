@@ -12,7 +12,7 @@ from retail_bi.analytics.filters import FilterSpec, apply_filters
 from retail_bi.analytics.timeseries import COMPARE_PREVIOUS, comparison_window
 
 COMPARE_LABELS = {COMPARE_PREVIOUS: "Période précédente", "year": "Même période l'an dernier", "none": "Aucune comparaison"}
-COMPARE_SHORT = {COMPARE_PREVIOUS: "vs période précédente", "year": "vs même période N-1", "none": ""}
+COMPARE_SHORT = {COMPARE_PREVIOUS: "vs préc.", "year": "vs N-1", "none": ""}
 
 
 @dataclass(frozen=True)
