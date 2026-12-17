@@ -86,3 +86,6 @@ pio.templates.default = TEMPLATE_NAME
 
 #: Default kwargs for st.plotly_chart (no mode bar clutter, responsive width).
 PLOTLY_CONFIG = {"displayModeBar": False, "locale": "fr"}
+
+# one-series highlight drawn over bars (dark ink line)
+ACCENT_LINE = "#101418"

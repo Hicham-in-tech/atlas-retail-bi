@@ -1,31 +1,82 @@
-"""Local stores REST API (Python standard library only).
+"""Local stores REST API (Python standard library only). Task owner: Noura.
 
-Responsable : **Noura** (branche ``noura``), jours 3-4. Tâche Notion : « Serveur API magasins ».
+Usage: ``python scripts/serve_api.py --dataset dirty --port 8000 [--host H] [--fail-first N] [--delay S]``
 
-Usage visé :
-    python scripts/serve_api.py --dataset dirty --port 8000 [--host 127.0.0.1] [--fail-first N] [--delay S]
-
-À faire :
-1. ``argparse`` : --dataset (clean|dirty|corrupt, défaut dirty), --source (défaut data/source),
-   --host (127.0.0.1), --port (8000), --fail-first (0), --delay (0.0).
-2. Lire ``<source>/<dataset>/stores.json`` au démarrage ; fichier absent → message clair et code 1.
-3. ``http.server.ThreadingHTTPServer`` + un ``BaseHTTPRequestHandler`` :
-   - ``GET /health``          → 200 ``{"status": "ok"}``
-   - ``GET /api/v1/stores``   → 200, le contenu JSON (``Content-Type: application/json; charset=utf-8``)
-   - autre chemin             → 404 ``{"error": "not found"}``
-   - les N premières requêtes vers /api/v1/stores → 503 si ``--fail-first N`` (compteur protégé
-     par ``threading.Lock``)
-   - ``time.sleep(delay)`` avant de répondre si ``--delay``
-4. Exposer une fonction ``make_server(payload, host, port, fail_first=0, delay=0.0)`` qui retourne
-   le serveur SANS le démarrer : les tests l'utiliseront avec ``port=0`` dans un thread.
-5. Tests : ``tests/reliability/test_serve_api.py`` (200, 404, 503 puis 200).
+``GET /health`` and ``GET /api/v1/stores``. ``--fail-first`` and ``--delay`` simulate a flaky or slow
+service so the extractor's retries and timeouts can be demonstrated.
 """
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import json
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def make_server(payload: bytes, host: str, port: int, fail_first: int = 0, delay: float = 0.0) -> ThreadingHTTPServer:
+    """Build the server without starting it (``port=0`` picks a free port)."""
+    lock = threading.Lock()
+    failures_left = [fail_first]
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802  (name imposed by http.server)
+            if delay:
+                time.sleep(delay)
+            path = self.path.split("?", 1)[0]
+            if path == "/health":
+                self._send(200, b'{"status": "ok"}')
+            elif path == "/api/v1/stores":
+                with lock:
+                    failing = failures_left[0] > 0
+                    failures_left[0] -= int(failing)
+                if failing:
+                    self._send(503, b'{"error": "temporarily unavailable"}')
+                else:
+                    self._send(200, payload)
+            else:
+                self._send(404, b'{"error": "not found"}')
+
+        def _send(self, status: int, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: object) -> None:  # keep test output quiet
+            return
+
+    return ThreadingHTTPServer((host, port), Handler)
+
 
 def main(argv: list[str] | None = None) -> int:
-    raise NotImplementedError("Noura : implémenter le serveur API des magasins")
+    parser = argparse.ArgumentParser(description="API locale des magasins.")
+    parser.add_argument("--dataset", choices=("clean", "dirty", "corrupt"), default="dirty")
+    parser.add_argument("--source", type=Path, default=ROOT / "data" / "source")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--fail-first", type=int, default=0)
+    parser.add_argument("--delay", type=float, default=0.0)
+    args = parser.parse_args(argv)
+    path = args.source / args.dataset / "stores.json"
+    try:
+        payload = path.read_bytes()
+        json.loads(payload)
+    except (OSError, ValueError) as exc:
+        print(f"Erreur : impossible de lire {path} : {exc}", file=sys.stderr)
+        return 1
+    with make_server(payload, args.host, args.port, args.fail_first, args.delay) as server:
+        print(f"API magasins : http://{args.host}:{server.server_address[1]}/api/v1/stores (Ctrl+C pour arrêter)")
+        with contextlib.suppress(KeyboardInterrupt):
+            server.serve_forever()
+    return 0
 
 
 if __name__ == "__main__":
