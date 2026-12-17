@@ -20,6 +20,7 @@ url = "app/static/manrope-latin-ext-wght-normal.woff2"
 weight = "200 800"
 
 [server]
+maxUploadSize = 50
 headless = true
 address = "127.0.0.1"
 enableStaticServing = true

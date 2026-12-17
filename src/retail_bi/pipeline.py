@@ -20,6 +20,7 @@ import pandas as pd
 from retail_bi.contracts import SOURCE_FILES, Outcome
 from retail_bi.errors import CriticalQualityError, RetailBIError, ValidationError
 from retail_bi.extract import CsvExtractor, ExcelExtractor, Extractor, HttpExtractor, SqliteExtractor, write_snapshot
+from retail_bi.extract.json_source import JsonStoresExtractor
 from retail_bi.logging_utils import get_logger, log_context
 from retail_bi.models import RunContext, RunResult, StageResult
 from retail_bi.quality import QualityReport, Severity, evaluate, write_report
@@ -75,7 +76,7 @@ def default_extractors(ctx: RunContext) -> list[Extractor]:
     return [CsvExtractor(src / SOURCE_FILES["sales"], cfg.extract.csv_chunksize),
             ExcelExtractor(src / SOURCE_FILES["products"]),
             SqliteExtractor(src / SOURCE_FILES["customers"]),
-            HttpExtractor(cfg.api)]
+            JsonStoresExtractor(src / SOURCE_FILES["stores"]) if ctx.local_stores else HttpExtractor(cfg.api)]
 
 
 @dataclass

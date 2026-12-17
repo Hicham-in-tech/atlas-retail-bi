@@ -55,7 +55,7 @@ def css(prefs: Prefs, surface: str, border: str, ink: str, ink_2: str, accent: s
 <style>
   html {{ font-size: {prefs.text_px}px; }}
   body, [data-testid="stAppViewContainer"] {{ color: {ink_main}; }}
-  [data-testid="stMetricValue"] {{ font-size: 2rem !important; font-weight: 800 !important; white-space: nowrap; }}
+  [data-testid="stMetricValue"] {{ font-size: clamp(1.25rem, 1.75vw, 2rem) !important; font-weight: 800 !important; white-space: nowrap; }}
   [data-testid="stMetricDelta"] > div {{ white-space: normal !important; }}
   [data-testid="stMetricValue"], [data-testid="stDataFrame"], .atlas-num {{ font-variant-numeric: tabular-nums; }}
   h1 {{ font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -0.01em; }}

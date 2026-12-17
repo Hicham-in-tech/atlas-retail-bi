@@ -36,6 +36,8 @@ class PathsConfig:
     rejected: Path = Path("data/rejected")
     warehouse: Path = Path("warehouse")
     logs: Path = Path("logs")
+    imports: Path = Path("data/imports")
+    auth: Path = Path("data/auth")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +71,7 @@ class WarehouseConfig:
 @dataclass(frozen=True, slots=True)
 class DashboardConfig:
     public_mode: bool = False
+    auth_enabled: bool = True
 
 
 @dataclass(frozen=True, slots=True)

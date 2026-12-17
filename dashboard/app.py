@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import components.theme  # noqa: F401  (registers the "atlas" Plotly template)
 import pandas as pd
 import streamlit as st
-from components import a11y, ui
+from components import a11y, auth_ui, ui
 from components.context import COMPARE_LABELS, PageContext
-from views import customers, exports, overview, products, quality, stores
+from views import customers, exports, imports, overview, products, quality, stores, users
 
 from retail_bi.analytics.filters import FilterSpec, apply_filters, spec_from_params, spec_to_params
+from retail_bi.auth import ROLE_LABELS, Permission, User, UserStore
 from retail_bi.config import load_config
 from retail_bi.demo import build_mini_sales_view
 from retail_bi.warehouse.reader import WarehouseReader, read_manifest
@@ -145,14 +147,28 @@ def sidebar_filters(view: pd.DataFrame) -> tuple[FilterSpec, str]:
     return FilterSpec(start, end, frozenset(cities), frozenset(cats), frozenset(segs)), compare
 
 
+def account(store: UserStore, user: User) -> None:
+    st.title("Mon compte")
+    st.caption(f"{user.full_name} · {ROLE_LABELS[user.role]}")
+    auth_ui.password_form(store, user)
+
+
 def main() -> None:
+    cfg = load_config()
+    user = auth_ui.require_user(cfg)  # stops here until someone is signed in
+    if message := st.session_state.pop("_flash", None):
+        st.toast(message, icon="✅")
+    auth_ui.sidebar_account(user)
     snapshot_id = current_snapshot_id()
+    if st.session_state.get("_snapshot", snapshot_id) != snapshot_id:
+        reset_filters()  # new data: the old period may not exist any more
+    st.session_state["_snapshot"] = snapshot_id
     view = load_view(snapshot_id)
     restore_from_url(view)
     spec, compare = sidebar_filters(view)
     share_block(spec, compare)
     ctx = PageContext(apply_filters(view, spec), view, spec, snapshot_id, compare=compare, warehouse_dir=warehouse_dir(),
-                      public_mode=load_config().dashboard.public_mode)
+                      public_mode=cfg.dashboard.public_mode)
 
     if ctx.is_demo:
         st.warning("Données de démonstration (mini-fixture) – l'entrepôt n'est pas encore publié.")
@@ -161,17 +177,28 @@ def main() -> None:
     def page(render: Callable[[PageContext], None]) -> Callable[[], None]:
         return lambda: render(ctx)
 
-    nav = st.navigation(
-        [
-            st.Page(page(overview.render), title="Vue exécutive", url_path="overview", default=True),
-            st.Page(page(products.render), title="Produits", url_path="products"),
-            st.Page(page(stores.render), title="Magasins", url_path="stores"),
-            st.Page(page(customers.render), title="Clients", url_path="customers"),
-            st.Page(page(quality.render), title="Qualité & détail", url_path="quality"),
-            st.Page(page(exports.render), title="Exports", url_path="exports"),
-        ],
-        position="top",
-    )
+    store = auth_ui.store_for(cfg)
+    # imports publish into the warehouse this dashboard reads
+    publish_cfg = replace(cfg, paths=replace(cfg.paths, warehouse=warehouse_dir()))
+    manage: list[st.Page] = []
+    if user.can(Permission.IMPORT):
+        manage.append(st.Page(lambda: imports.render(publish_cfg, store, user), title="Importer des données",
+                              url_path="import", icon=":material/upload_file:"))
+    if user.can(Permission.MANAGE_USERS):
+        manage.append(st.Page(lambda: users.render(store, user), title="Utilisateurs", url_path="users",
+                              icon=":material/group:"))
+    if user is not auth_ui.LOCAL_USER:
+        manage.append(st.Page(lambda: account(store, user), title="Mon compte", url_path="account",
+                              icon=":material/account_circle:"))
+    analysis = [
+        st.Page(page(overview.render), title="Vue exécutive", url_path="overview", default=True),
+        st.Page(page(products.render), title="Produits", url_path="products"),
+        st.Page(page(stores.render), title="Magasins", url_path="stores"),
+        st.Page(page(customers.render), title="Clients", url_path="customers"),
+        st.Page(page(quality.render), title="Qualité & détail", url_path="quality"),
+        st.Page(page(exports.render), title="Exports", url_path="exports"),
+    ]
+    nav = st.navigation({"": analysis, "Gestion": manage} if manage else analysis, position="top")
     nav.run()
 
 

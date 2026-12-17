@@ -27,10 +27,10 @@ SERVE_API = Path(__file__).resolve().parent / "serve_api.py"
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Génère les données et publie l'entrepôt.")
     parser.add_argument("--config", type=Path, default=None)
-    parser.add_argument("--dataset", choices=DATASETS, default="dirty")
+    parser.add_argument("--dataset", choices=DATASETS, help="forcer les données de démonstration")
     parser.add_argument("--force", action="store_true", help="recharger même si un snapshot existe déjà")
     args = parser.parse_args(argv)
-    cfg = load_config(args.config, overrides={"project": {"dataset": args.dataset}})
+    cfg = load_config(args.config, overrides={"project": {"dataset": args.dataset}} if args.dataset else None)
     if read_manifest(cfg.path("warehouse")) and not args.force:
         print("Un snapshot est déjà publié (utiliser --force pour recharger).")
         return 0
@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         url = f"http://127.0.0.1:{server.server_address[1]}"
         served = replace(cfg, api=replace(cfg.api, base_url=url))
-        ctx = RunContext(served)
+        ctx = RunContext(served, dataset=args.dataset)
         configure_logging(cfg.logging.level, cfg.path("logs") / "runs" / f"{ctx.run_id}.jsonl")
         result = Pipeline.standard(default_extractors(ctx)).run(ctx)
     finally:

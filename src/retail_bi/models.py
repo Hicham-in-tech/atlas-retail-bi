@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import secrets
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from retail_bi.config import AppConfig
+from retail_bi.ingest import sources
 
 
 def new_run_id(now: datetime | None = None) -> str:
@@ -58,14 +59,39 @@ class RunContext:
     config: AppConfig
     run_id: str = field(default_factory=new_run_id)
     started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    dataset: str | None = None  # overrides config.project.dataset when set
+    dataset: str | None = None  # explicit demo dataset: ignores any imported data
+    source_override: Path | None = None  # read this folder (an import candidate or version)
+    imported: str | None = field(default=None, init=False)  # active import version used by this run
+
+    def __post_init__(self) -> None:
+        if self.dataset is not None or self.source_override is not None:
+            return
+        version = sources.active_version(self.config)
+        if version is None:
+            return
+        object.__setattr__(self, "imported", version)
+        period = sources.active_period(self.config, version)
+        if period:
+            project = replace(self.config.project, period_start=period[0], period_end=period[1])
+            object.__setattr__(self, "config", replace(self.config, project=project))
+
+    @property
+    def local_stores(self) -> bool:
+        """Imported data keeps its stores in a file, so no API is needed."""
+        return self.imported is not None or self.source_override is not None
 
     @property
     def active_dataset(self) -> str:
-        return self.dataset or self.config.project.dataset
+        if self.dataset:
+            return self.dataset
+        return "imported" if self.local_stores else self.config.project.dataset
 
     @property
     def source_dir(self) -> Path:
+        if self.source_override is not None:
+            return self.source_override
+        if self.imported is not None:
+            return sources.version_dir(self.config, self.imported)
         return self.config.source_dir(self.active_dataset)
 
     @property

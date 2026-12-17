@@ -62,6 +62,7 @@ REASONS_FR = {
     "UNKNOWN_CUSTOMER": "Client inconnu", "UNKNOWN_STORE": "Magasin inconnu", "INVALID_DATE": "Date invalide",
     "INVALID_PRICE": "Prix invalide", "INVALID_STATUS": "Statut invalide", "DATE_OUT_OF_RANGE": "Date hors période",
     "MISSING_REQUIRED": "Identifiant manquant", "INVALID_ID_FORMAT": "Identifiant mal formé",
+    "INVALID_CATEGORY": "Catégorie invalide", "INVALID_SEGMENT": "Segment invalide", "INVALID_COST": "Coût invalide",
 }
 WARNINGS_FR = {"reject_rate": "taux de rejet élevé", "cancel_rate": "taux d'annulation inhabituel"}
 

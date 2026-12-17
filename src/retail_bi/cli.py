@@ -23,7 +23,7 @@ def _load(args: argparse.Namespace) -> AppConfig:
 
 def cmd_run(args: argparse.Namespace) -> int:
     cfg = _load(args)
-    ctx = RunContext(cfg)
+    ctx = RunContext(cfg, dataset=args.dataset)
     configure_logging(cfg.logging.level, cfg.path("logs") / "runs" / f"{ctx.run_id}.jsonl")
     extractors = default_extractors(ctx)
     result = Pipeline.standard(extractors).run(ctx)

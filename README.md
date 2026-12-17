@@ -13,7 +13,7 @@ and verified by **pytest**.
 > Team of 5 · 15 days · assessed on code, report and live demo.
 
 ![python](https://img.shields.io/badge/python-3.12-3776ab)
-![tests](https://img.shields.io/badge/tests-158%20passing-0aac23)
+![tests](https://img.shields.io/badge/tests-180%20passing-0aac23)
 ![typing](https://img.shields.io/badge/mypy-strict-257de0)
 ![lint](https://img.shields.io/badge/ruff-clean-f47230)
 ![status](https://img.shields.io/badge/progress-code%20complete-0aac23)
@@ -96,7 +96,7 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 Copy-Item config\config.example.toml config\config.toml   # optional local overrides
-pytest                                                      # 158 tests, about 1 min
+pytest                                                      # 180 tests
 python scripts/bootstrap.py                                 # generate data and publish the warehouse
 streamlit run dashboard/app.py
 ```
@@ -126,11 +126,23 @@ docker run -p 8501:8501 atlas-retail-bi
 
 The container generates the synthetic data, loads the warehouse, then serves the dashboard on port 8501
 (`PORT` overrides it). It runs with `public_mode` on, which hides customer names and row identifiers.
-There is **no authentication**: put it behind a login before exposing it on the internet, and never load real
-customer data.
+The dashboard has a login with three roles. Set the first account and keep the data across restarts:
+
+```bash
+docker run -p 8501:8501 -e ATLAS_ADMIN_USER=admin -e ATLAS_ADMIN_PASSWORD='<10+ characters>' \
+  -v atlas-data:/app/data -v atlas-warehouse:/app/warehouse atlas-retail-bi
+```
+
+There is no built-in HTTPS: put it behind an HTTPS reverse proxy before exposing it on the internet.
 
 Configuration lives in [`config/config.example.toml`](config/config.example.toml). Values can be overridden with
 `RETAIL_BI__SECTION__KEY` environment variables or CLI flags, and no path in the code is absolute.
+
+## Accounts and data import
+
+Three roles (super administrator, data manager, viewer). Data managers add data from CSV, Excel, SQLite,
+JSON, an API or manual forms; every batch passes the quality gate before it is published, and the last
+import can be undone. Details: [docs/10-accounts-and-import.md](docs/10-accounts-and-import.md).
 
 ## Data and quality rules
 
@@ -256,8 +268,8 @@ notion/               task board import (FR) + team Git guide
 ## Scope and limits
 
 All data is **synthetic**. Business patterns (e.g. a November peak, low-margin accessories) are planted by the
-generator, and the report says so. Everything runs locally with no paid service or credentials. The design is
-not meant for real customer data, and it has no authentication.
+generator, and the report says so. Everything runs locally with no paid service. Accounts are local; there is no
+two-factor authentication, and the project has had no security review for real customer data.
 
 ## AI assistance
 

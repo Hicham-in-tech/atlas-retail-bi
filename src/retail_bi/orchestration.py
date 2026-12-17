@@ -84,7 +84,7 @@ def load_task(stage: Stage, ctx: RunContext, state: PipelineState) -> StageResul
 def etl_flow(config_path: str | None = None, dataset: str | None = None) -> dict[str, Any]:
     """One ETL run. Returns the run summary; raises when a stage fails so Prefect shows the run as Failed."""
     cfg = _config(config_path, dataset)
-    ctx = RunContext(cfg)
+    ctx = RunContext(cfg, dataset=dataset)
     configure_logging(cfg.logging.level, cfg.path("logs") / "runs" / f"{ctx.run_id}.jsonl")
     extractors = default_extractors(ctx)
     stages: Sequence[tuple[Any, Stage]] = (

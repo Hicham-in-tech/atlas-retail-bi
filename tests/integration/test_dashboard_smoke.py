@@ -13,6 +13,12 @@ from retail_bi.config import AppConfig
 from retail_bi.warehouse.reader import read_manifest
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def _no_login(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests cover the pages; the login has its own tests."""
+    monkeypatch.setenv("RETAIL_BI__DASHBOARD__AUTH_ENABLED", "false")
 DASHBOARD = Path(__file__).resolve().parents[2] / "dashboard"
 
 
