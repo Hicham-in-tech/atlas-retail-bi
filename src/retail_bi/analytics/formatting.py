@@ -1,42 +1,52 @@
 """Display formatting for MAD amounts, percentages and dates (French conventions).
 
-Responsable : **Fatim-Ezzehra** (branche ``fatim-ezzehra``). Tâche Notion : « Formatage ».
-
-Règles (docs/07 §5 et docs/08) :
-- ``format_mad(Decimal("1234567.89"))``  → ``"1 234 567,89 MAD"``  (espace insécable fine U+202F
-  pour les milliers, virgule décimale)
-- ``format_compact_mad(Decimal("1234567.89"))`` → ``"1,23 M MAD"`` ; ``"12,5 k MAD"`` sous le million
-- ``format_pct(Decimal("27.634"))`` → ``"27,6 %"`` (1 décimale)
-- ``format_count(12345)`` → ``"12 345"``
-- ``format_date(date(2026, 3, 1))`` → ``"01/03/2026"``
-- Toute valeur ``None`` → ``"N/A"``
-Écrire ``tests/unit/test_formatting.py`` avec au moins un test par fonction, y compris les
-valeurs négatives (profit négatif : ``"-5,00 MAD"``) et ``None``.
+Task owner: Fatim-Ezzehra. Thousands use a narrow no-break space (U+202F), decimals a comma.
+Every function turns ``None`` into ``"N/A"``, never into zero.
 """
 
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 NA = "N/A"
+NNBSP = " "
+
+
+def _number(value: Decimal, decimals: int) -> str:
+    quantum = Decimal(1).scaleb(-decimals)
+    rounded = value.quantize(quantum, rounding=ROUND_HALF_UP)
+    if rounded == 0:
+        rounded = abs(rounded)  # never display "-0,0"
+    return f"{rounded:,.{decimals}f}".replace(",", NNBSP).replace(".", ",")
 
 
 def format_mad(value: Decimal | None) -> str:
-    raise NotImplementedError("Fatim-Ezzehra")
+    """Exact amount: ``1 234 567,89 MAD``."""
+    return NA if value is None else f"{_number(Decimal(value), 2)} MAD"
 
 
 def format_compact_mad(value: Decimal | None) -> str:
-    raise NotImplementedError("Fatim-Ezzehra")
+    """Card format: ``1,23 M MAD``, ``12,5 k MAD``, exact below one thousand."""
+    if value is None:
+        return NA
+    amount = Decimal(value)
+    if abs(amount) >= 1_000_000:
+        return f"{_number(amount / 1_000_000, 2)} M MAD"
+    if abs(amount) >= 1_000:
+        return f"{_number(amount / 1_000, 1)} k MAD"
+    return format_mad(amount)
 
 
 def format_pct(value: Decimal | float | None) -> str:
-    raise NotImplementedError("Fatim-Ezzehra")
+    """One decimal: ``27,6 %``."""
+    return NA if value is None else f"{_number(Decimal(str(value)), 1)} %"
 
 
 def format_count(value: int | None) -> str:
-    raise NotImplementedError("Fatim-Ezzehra")
+    return NA if value is None else _number(Decimal(int(value)), 0)
 
 
 def format_date(value: date | None) -> str:
-    raise NotImplementedError("Fatim-Ezzehra")
+    """``01/03/2026``."""
+    return NA if value is None else f"{value:%d/%m/%Y}"
