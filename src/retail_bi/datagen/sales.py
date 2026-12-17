@@ -24,7 +24,8 @@ def _day_weights(days: pd.DatetimeIndex) -> np.ndarray:
     month_mult = np.select([month == 11, month == 12, month == 7, month == 8], [1.6, 1.25, 1.1, 1.05], 1.0)
     weekend = np.where(days.day_of_week.to_numpy() >= 5, 1.25, 1.0)
     year_growth = np.where(days.year.to_numpy() == 2026, 1.08, 1.0)
-    return month_mult * weekend * year_growth
+    demand: np.ndarray = month_mult * weekend * year_growth
+    return demand
 
 
 def _store_day_matrix(days: pd.DatetimeIndex) -> np.ndarray:

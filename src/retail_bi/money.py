@@ -115,7 +115,8 @@ def net_revenue_cents(
     if (q < 0).any() or (p < 0).any() or (bp < 0).any() or (bp >= BASIS_POINTS).any():
         raise ValueError("net_revenue_cents requires q >= 0, p >= 0 and 0 <= bp < 10000")
     half = BASIS_POINTS // 2
-    return ((q * p * (BASIS_POINTS - bp) + half) // BASIS_POINTS).astype(np.int64)
+    cents: IntArray = ((q * p * (BASIS_POINTS - bp) + half) // BASIS_POINTS).astype(np.int64)
+    return cents
 
 
 def line_cost_cents(quantity: npt.ArrayLike, unit_cost_cents: npt.ArrayLike) -> IntArray:
