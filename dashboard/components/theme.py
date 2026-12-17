@@ -27,6 +27,7 @@ CATEGORY_COLORS: dict[str, str] = {
     "Clothing": "#00b894",  # aqua
     "Accessories": "#f2a600",  # yellow
 }
+CAT_ELECTRONICS, CAT_FURNITURE, CAT_CLOTHING, CAT_ACCESSORIES = CATEGORY_COLORS.values()
 CATEGORY_ORDER = list(CATEGORY_COLORS)
 #: Secondary encoding for scatter plots (4 hues cannot pass all-pairs CVD checks alone).
 CATEGORY_SYMBOLS: dict[str, str] = {
@@ -51,21 +52,21 @@ STATUS = {"good": "#0aac23", "warning": "#fbb315", "serious": "#f18a59", "critic
 DELTA_UP_TEXT = "#006c10"
 
 # --- waterfall (reconciliation) ------------------------------------------------------------------
-WATERFALL = {"total": "#257de0", "decrease": "#9c9c9c", "result": "#1757ac"}
+WATERFALL = {"total": "#257de0", "decrease": "#8c8c8c", "result": "#1757ac"}
 
 
 def _template() -> go.layout.Template:
-    axis = dict(gridcolor=GRID, linecolor=AXIS, zerolinecolor=AXIS, tickfont=dict(color=INK_2, size=12),
-                title=dict(font=dict(color=INK_2, size=12)), showline=True, ticks="")
+    axis = dict(gridcolor=GRID, linecolor=AXIS, zerolinecolor=AXIS, tickfont=dict(color=INK_2, size=14),
+                title=dict(font=dict(color=INK_2, size=14), standoff=10), showline=True, ticks="", automargin=True)
     return go.layout.Template(
         layout=dict(
-            font=dict(family=FONT, color=INK, size=13),
+            font=dict(family=FONT, color=INK, size=15),
             paper_bgcolor=SURFACE,
             plot_bgcolor=SURFACE,
             colorway=list(CATEGORY_COLORS.values()),
-            margin=dict(l=8, r=8, t=48, b=8),
-            title=dict(font=dict(size=16, color=INK), x=0, xanchor="left"),
-            legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(color=INK_2, size=12)),
+            margin=dict(l=8, r=8, t=104, b=8),
+            title=dict(font=dict(size=19, color=INK), x=0, xanchor="left", y=0.96, yanchor="top"),
+            legend=dict(orientation="h", y=1.0, yanchor="bottom", x=0, font=dict(color=INK_2, size=14)),
             hoverlabel=dict(bgcolor=SURFACE, bordercolor=AXIS, font=dict(family=FONT, color=INK)),
             xaxis=dict(axis, showgrid=False),
             yaxis=dict(axis, showgrid=True),
@@ -85,3 +86,6 @@ pio.templates.default = TEMPLATE_NAME
 
 #: Default kwargs for st.plotly_chart (no mode bar clutter, responsive width).
 PLOTLY_CONFIG = {"displayModeBar": False, "locale": "fr"}
+
+# one-series highlight drawn over bars (dark ink line)
+ACCENT_LINE = "#101418"

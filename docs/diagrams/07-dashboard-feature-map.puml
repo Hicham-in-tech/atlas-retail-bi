@@ -1,0 +1,55 @@
+@startuml
+title Atlas Retail BI - dashboard features and where they live (v3.1)
+skinparam shadowing false
+skinparam componentStyle rectangle
+left to right direction
+
+package "dashboard/ (Streamlit)" {
+  component "app.py\nfilters, compare mode,\nURL state, navigation" as APP
+  component "PageContext\nframe, full_frame, spec,\ncompare, warehouse_dir" as CTX
+  package "views/" {
+    component "overview.py\nKPIs + signals + 3 tabs" as OV
+    component "exports.py\nexport center" as EX
+    component "products / stores /\ncustomers / quality\n(team pages)" as TEAM
+  }
+  package "components/" {
+    component "ui.py\nchart(alt, data), alert_box,\nFrench formats" as UI
+    component "a11y.py\ntext size, contrast,\npatterns, motion" as A11Y
+    component "datasets.py\n8 French tables (MAD)" as DS
+    component "theme.py\ntokens + Plotly template" as TH
+  }
+}
+
+package "src/retail_bi/analytics (no Streamlit)" {
+  component "filters.py\nFilterSpec, URL params" as FI
+  component "timeseries.py\nmonthly, comparison window,\ncumulative by day" as TS
+  component "alerts.py\nthreshold signals" as AL
+  component "forecast.py\n3-month projection" as FC
+  component "exports.py\nCSV, XLSX, HTML report" as XP
+  component "kpis.py" as KP
+}
+
+database "warehouse/\ncurrent.json\npublications.jsonl\nversions/*.duckdb" as WH
+folder "data/rejected/<run>/\nrejected_sales.parquet\nquality_report.json" as RJ
+
+APP --> CTX
+APP --> FI
+CTX --> OV
+CTX --> EX
+CTX --> TEAM
+OV --> AL
+OV --> FC
+OV --> TS
+OV --> KP
+OV --> UI
+EX --> DS
+EX --> XP
+EX --> AL
+DS --> UI
+UI --> A11Y
+UI --> TH
+UI --> XP
+WH --> APP : sales view,\nmanifest
+WH --> EX : history
+RJ --> EX : rejected lines
+@enduml

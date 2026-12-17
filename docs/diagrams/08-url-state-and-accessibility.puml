@@ -1,0 +1,32 @@
+@startuml
+title Shareable view and accessibility preferences - one rerun (v3.1)
+skinparam shadowing false
+actor User
+participant "Browser URL\n?du=..&villes=.." as URL
+participant "app.py" as APP
+participant "session_state" as SS
+participant "ui.inject_css\n+ a11y.css" as CSS
+participant "Sidebar widgets" as W
+participant "page (overview, exports...)" as PG
+participant "ui.chart" as CH
+
+User -> URL : opens a shared link
+URL -> APP : script run
+APP -> SS : restore_from_url(view)\n(first run of the session only)
+note right of SS
+  spec_from_params clips dates to the data
+  range and ignores invalid values.
+  Unknown cities are dropped.
+end note
+APP -> CSS : read a11y_* preferences
+CSS --> APP : <style> for text size,\ncontrast, focus ring, motion
+APP -> W : create filters, "Comparer à",\naccessibility panel
+W -> SS : widget values
+APP -> URL : share_block: query_params.from_dict(\nspec_to_params + cmp)
+APP -> PG : PageContext(frame, spec, compare)
+PG -> CH : chart(fig, alt, data)
+CH -> CH : style_figure: scaled fonts,\nhigh contrast, category patterns
+CH --> User : chart + hidden description\n+ "Voir les données" table
+User -> W : changes a filter or preference
+W -> APP : rerun (URL updated in step above)
+@enduml

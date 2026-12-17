@@ -77,6 +77,17 @@ class ReasonCode(StrEnum):
     ORDER_INCOHERENT = "ORDER_INCOHERENT"
 
 
+class DimensionReason(StrEnum):
+    """Why a dimension record (product / customer / store) was quarantined."""
+
+    MISSING_REQUIRED = "MISSING_REQUIRED"
+    INVALID_ID_FORMAT = "INVALID_ID_FORMAT"
+    KEY_CONFLICT = "KEY_CONFLICT"
+    INVALID_CATEGORY = "INVALID_CATEGORY"
+    INVALID_SEGMENT = "INVALID_SEGMENT"
+    INVALID_COST = "INVALID_COST"
+
+
 #: Evaluation order (docs/06 section 5). The first failing rule becomes ``reason_code``.
 REASON_PRECEDENCE: Final[tuple[ReasonCode, ...]] = tuple(ReasonCode)
 
