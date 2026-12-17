@@ -88,14 +88,18 @@ def monthly_table(series: pd.DataFrame) -> pd.DataFrame:
     return out[["Mois", REVENUE, PROFIT, "Taux de marge (%)", "Commandes", "Croissance m/m (%)", "Mois partiel"]]
 
 
-def sales_lines(frame: pd.DataFrame) -> pd.DataFrame:
+def sales_lines(frame: pd.DataFrame, public: bool = False) -> pd.DataFrame:
     """Line-level export: every accepted sales line of the selection with readable names."""
     out = pd.DataFrame({
         "Ligne": frame["line_id"], "Commande": frame["order_id"], "Date": frame["date"].dt.strftime("%d/%m/%Y"),
         "Magasin": frame["store_name"], "Ville": frame["store_city"], "Produit": frame["product_name"],
-        "Catégorie": frame["category"].map(ui.fr_category), "Client": frame["customer_name"], "Segment": frame["segment"],
-        "Quantité": frame["quantity"], "Prix unitaire (MAD)": _mad(frame["unit_price_cents"]),
-        "Remise (%)": frame["discount_pct"], REVENUE: _mad(frame["net_revenue_cents"]),
-        "Coût (MAD)": _mad(frame["cost_cents"]), PROFIT: _mad(frame["gross_profit_cents"]),
+        "Catégorie": frame["category"].map(ui.fr_category), "customer_id": frame["customer_id"],
+        "Client": frame["customer_name"], "Segment": frame["segment"], "Quantité": frame["quantity"],
     })
-    return out
+    if "unit_price_cents" in frame:  # absent from the demo view
+        out["Prix unitaire (MAD)"] = _mad(frame["unit_price_cents"])
+        out["Remise (%)"] = frame["discount_pct"]
+    out[REVENUE] = _mad(frame["net_revenue_cents"])
+    out["Coût (MAD)"] = _mad(frame["cost_cents"])
+    out[PROFIT] = _mad(frame["gross_profit_cents"])
+    return out.drop(columns="Client") if public else out

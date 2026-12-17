@@ -75,4 +75,26 @@ def test_missing_column_and_bad_amount(rec: ModuleType, tmp_path: Path) -> None:
     path.write_text(header + "O1;C1;1;abc;1,00;1,00\n", encoding="utf-8")
     assert rec.main([str(path)]) == 1
     assert rec.main([str(tmp_path / "absent.csv")]) == 1
-    
+
+
+def test_the_dashboard_export_reconciles_with_the_kpis(tmp_path, mini_sales_view) -> None:  # type: ignore[no-untyped-def]
+    """End to end: the CSV the Quality page offers gives the same totals as the KPI cards."""
+    import runpy
+    import sys
+    from pathlib import Path
+
+    from retail_bi.analytics.exports import to_csv_fr
+    from retail_bi.analytics.kpis import compute_kpis
+
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "dashboard"))
+    from components.datasets import sales_lines
+
+    path = tmp_path / "export.csv"
+    path.write_bytes(to_csv_fr(sales_lines(mini_sales_view)))
+    script = runpy.run_path(str(root / "scripts" / "reconcile_export.py"))
+    totals = script["reconcile"](script["read_export"](path))
+    kpis = compute_kpis(mini_sales_view)
+    assert totals["net_revenue_mad"] == str(kpis["net_revenue"].value)
+    assert (totals["orders"], totals["units"], totals["active_customers"]) == (
+        kpis["orders"].value, kpis["units"].value, kpis["active_customers"].value)
